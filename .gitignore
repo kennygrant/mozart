@@ -13,5 +13,8 @@ __pycache__/
 *.pyc
 
 # The Go program, when built (see go/README.md)
-/mozart
-/go/mozart
+/go/bin/*
+!/go/bin/.keep
+
+# Admin notes
+/admin/*

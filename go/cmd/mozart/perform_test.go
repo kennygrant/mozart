@@ -73,7 +73,7 @@ func TestPlaysLikeThePythonScripts(t *testing.T) {
 }
 
 func TestNoteLengths(t *testing.T) {
-	for text, want := range map[string]int{"4": 768, "8.": 576, "8t": 256, "16": 192, "2.": 2304, "32t": 64} {
+	for text, want := range map[string]int{"4": ticksPerBeat, "8.": ticksPerBeat * 3 / 4, "8t": ticksPerBeat / 3, "16": ticksPerBeat / 4, "2.": 3 * ticksPerBeat, "32t": ticksPerBeat / 12} {
 		if got, err := noteTicks(text); err != nil || got != want {
 			t.Errorf("noteTicks(%q) = %d, %v; want %d", text, got, err, want)
 		}

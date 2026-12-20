@@ -20,12 +20,16 @@ import (
 	"strings"
 )
 
-const usage = `mozart plays Mozart's Twelve Variations, K. 265, from this repository's settings files.
+const usage = `mozart plays piano music from a MusicXML file, shaped by a settings file.
 
-  mozart list                     the pieces
-  mozart play thema               play a piece as published: writes an MP3 and its MIDI
+  mozart play piece.musicxml      play the notes in a MusicXML file: writes an MP3 and its MIDI.
+                                  If piece.json is beside it, that settings file shapes the playing;
+                                  if not, it is played plainly
+  mozart play piece.musicxml --settings other.json
+  mozart play thema               one of the built-in pieces (Mozart, K. 265) as published
   mozart play var5 --tempo 0.9    ... a tenth slower
-  mozart play all                 every piece
+  mozart play all                 every built-in piece
+  mozart list                     the built-in pieces
   mozart render file.mid          turn any MIDI file into an MP3 with the same piano and hall
   mozart soundfont                fetch the piano sound (32 MB, once)
 
@@ -35,15 +39,18 @@ Options for play:
   --rh 4             the right hand softer or louder
   --hall concert     the room: hall, concert, concert_big or concert_wet
   --seed 3           different small random variations
-  --settings FILE    play from this settings file instead of the published one
+  --settings FILE    the piece's settings file: the choices made for this piece
+  --player FILE      a player file: the general way of playing, for any piece
   --midi             write only the MIDI file (FluidSynth and ffmpeg are not needed)
 Options for play and render:
   --out FILE         the MP3 to write (default: music/k265/out/<name>.mp3)
   --overwrite        replace files that exist (without it, mozart stops)
 
-A piece is thema, var1 ... var12. Beside each MP3, play writes the MIDI and the
-settings it used; copy that settings file, edit it, and play it with --settings.
-Run mozart from anywhere inside the repository.
+The built-in pieces are thema, var1 ... var12. Beside each MP3, play writes the MIDI
+and the settings it used (name.played.json); copy that file, edit it, and play it with
+--settings, or save it as piece.json beside piece.musicxml.
+Inside the mozart repository the files go to music/k265/out/; elsewhere, to the folder
+you are in.
 `
 
 const (
@@ -92,6 +99,14 @@ func readOptions(args []string) (options, error) {
 	return o, nil
 }
 
+func toAny(list []float64) []any {
+	out := make([]any, len(list))
+	for i, v := range list {
+		out[i] = v
+	}
+	return out
+}
+
 func isNumber(s string) bool { _, err := strconv.ParseFloat(s, 64); return err == nil }
 
 func (o options) number(name string) (float64, bool, error) {
@@ -117,7 +132,7 @@ func runCommand(args []string) error {
 	}
 	for name := range o.named {
 		switch name {
-		case "tempo", "lh", "rh", "hall", "seed", "settings", "midi", "out", "overwrite", "plain", "help":
+		case "tempo", "lh", "rh", "hall", "seed", "settings", "player", "midi", "out", "overwrite", "plain", "help":
 		default:
 			return fmt.Errorf("unknown option --%s (run mozart with no words to see the options)", name)
 		}
@@ -126,11 +141,7 @@ func runCommand(args []string) error {
 	case "list":
 		return list()
 	case "soundfont":
-		root, err := repoRoot()
-		if err != nil {
-			return err
-		}
-		return fetchSoundFont(root)
+		return fetchSoundFont()
 	case "play":
 		if len(o.words) < 2 {
 			return errors.New("which piece? For example: mozart play thema")
@@ -159,12 +170,14 @@ func runCommand(args []string) error {
 
 // repoRoot finds the top of the repository: the folder that holds music/k265,
 // looking upwards from where mozart is run, then from where the program itself is.
-func repoRoot() (string, error) {
+func repoRoot() (string, error) { return repoRootFrom(true) }
+
+func repoRootFrom(programToo bool) (string, error) {
 	starts := []string{}
 	if wd, err := os.Getwd(); err == nil {
 		starts = append(starts, wd)
 	}
-	if exe, err := os.Executable(); err == nil {
+	if exe, err := os.Executable(); err == nil && programToo {
 		starts = append(starts, filepath.Dir(exe))
 	}
 	for _, dir := range starts {
@@ -189,18 +202,35 @@ func list() error {
 	}
 	for _, name := range pieceOrder {
 		p := pieces[name]
-		order, _ := playingOrder(p.Bars, nil)
-		fmt.Printf("  %-6s  %-14s  %s time, %d bars written, %d played\n", name, p.Title, p.Time, len(p.Bars), len(order))
+		order, _ := playingOrder(p.score, nil)
+		fmt.Printf("  %-6s  %-14s  %s time, %d bars written, %d played\n", name, p.Title, p.Time, len(p.score), len(order))
 	}
 	return nil
 }
 
-func soundFontPath(root string) string {
-	return filepath.Join(root, "soundfonts", "GeneralUser-GS.sf2")
+// soundFontPath is where the piano sound is kept: in the repository's soundfonts
+// folder when mozart is run inside the repository, else in a folder of the user's own.
+func soundFontPath() string {
+	const name = "GeneralUser-GS.sf2"
+	if root, err := repoRoot(); err == nil {
+		return filepath.Join(root, "soundfonts", name)
+	}
+	if dir, err := os.UserCacheDir(); err == nil {
+		return filepath.Join(dir, "mozart", name)
+	}
+	return name
 }
 
-func fetchSoundFont(root string) error {
-	path := soundFontPath(root)
+// outFolder is where files are written when --out is not given.
+func outFolder() string {
+	if root, err := repoRootFrom(false); err == nil { // only when run from inside the repository
+		return filepath.Join(root, "music", "k265", "out")
+	}
+	return "."
+}
+
+func fetchSoundFont() error {
+	path := soundFontPath()
 	if sum, err := fileSum(path); err == nil && sum == soundFontSum {
 		fmt.Println(path, "is already here and correct.")
 		return nil
@@ -256,13 +286,13 @@ func fileSum(path string) (string, error) {
 }
 
 // needTools checks that the piano and the two programs are there, and says what to do if not.
-func needTools(root string) error {
+func needTools() error {
 	for _, tool := range []string{"fluidsynth", "ffmpeg"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			return fmt.Errorf("%s is not installed (on a Mac: brew install fluidsynth ffmpeg)", tool)
 		}
 	}
-	if _, err := os.Stat(soundFontPath(root)); err != nil {
+	if _, err := os.Stat(soundFontPath()); err != nil {
 		return errors.New("the piano sound is not here yet; run: mozart soundfont")
 	}
 	return nil
@@ -281,34 +311,121 @@ func free(o options, paths ...string) error {
 	return nil
 }
 
-func play(name string, o options) error {
-	root, err := repoRoot()
-	if err != nil {
-		return err
+// isScoreFile says whether a word names a MusicXML file and not a built-in piece.
+func isScoreFile(word string) bool {
+	lower := strings.ToLower(word)
+	return strings.HasSuffix(lower, ".musicxml") || strings.HasSuffix(lower, ".xml") || strings.HasSuffix(lower, ".mxl")
+}
+
+// plainSettings is how a piece is played when no settings file is given: a steady
+// tempo with a little give at the phrase ends, repeats a little softer, all trills.
+func plainSettings() map[string]any {
+	return map[string]any{
+		"style": map[string]any{"trills": "all", "seed": 7.0, "lh_vel": 0.0, "timing": false, "loudness": false},
 	}
-	pieces, err := loadPieces()
+}
+
+// loadPlayer reads a player file: the "style" part of a settings file on its own
+// (scripts/k265/ligoratti_lessons.json is one), or a whole settings file, of which
+// the style part is taken. Keys beginning with "_" are notes for the reader.
+func loadPlayer(path string) (map[string]any, error) {
+	data, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	settingsPath := o.named["settings"]
-	if settingsPath == "" {
-		if pieces[name] == nil {
-			return fmt.Errorf("there is no piece called %q (they are thema, var1 ... var12)", name)
+	player := map[string]any{}
+	if err := json.Unmarshal(data, &player); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if style, ok := player["style"].(map[string]any); ok {
+		player = style
+	}
+	for key := range player {
+		if strings.HasPrefix(key, "_") {
+			delete(player, key)
 		}
-		settingsPath = filepath.Join(root, "music", "k265", "midi", "settings", "k265_"+name+".json")
 	}
-	_, raw, err := loadSettings(settingsPath)
-	if err != nil {
+	return player, nil
+}
+
+func play(name string, o options) error {
+	var piece *Piece
+	settingsPath := o.named["settings"]
+	if isScoreFile(name) {
+		var err error
+		if piece, err = readMusicXML(name); err != nil {
+			return err
+		}
+		beside := strings.TrimSuffix(name, filepath.Ext(name)) + ".json"
+		if _, err := os.Stat(beside); settingsPath == "" && err == nil {
+			settingsPath = beside
+		}
+	} else {
+		pieces, err := loadPieces()
+		if err != nil {
+			return err
+		}
+		if piece = pieces[name]; piece == nil {
+			return fmt.Errorf("there is no built-in piece called %q (they are thema, var1 ... var12); to play a file, give its name ending .musicxml", name)
+		}
+		if settingsPath == "" {
+			root, err := repoRoot()
+			if err != nil {
+				return err
+			}
+			settingsPath = filepath.Join(root, "music", "k265", "midi", "settings", "k265_"+name+".json")
+		}
+	}
+	raw := plainSettings()
+	if settingsPath != "" {
+		var err error
+		if _, raw, err = loadSettings(settingsPath); err != nil {
+			return fmt.Errorf("reading the settings: %w", err)
+		}
+	}
+
+	// The style is built up in layers: the plain defaults, then the player file,
+	// then the piece's own settings, which have the last word.
+	var changes []string
+	style := plainSettings()["style"].(map[string]any)
+	if path := o.named["player"]; path != "" {
+		player, err := loadPlayer(path)
+		if err != nil {
+			return fmt.Errorf("reading the player: %w", err)
+		}
+		for key, v := range player {
+			style[key] = v
+		}
+		changes = append(changes, "player "+filepath.Base(path))
+	}
+	if own, ok := raw["style"].(map[string]any); ok {
+		for key, v := range own {
+			style[key] = v
+		}
+	}
+	raw["style"] = style
+
+	// The player's rules become the moment of every beat and the loudness of every
+	// bar, unless the piece's settings already give them.
+	if s, err := settingsFrom(raw); err != nil {
 		return fmt.Errorf("reading the settings: %w", err)
+	} else if rules := s.Style; s.BeatTimes == nil && rules.usesRules() || s.BarVel == nil && (rules.BarVel != nil || rules.BarVelInPhrase != nil) {
+		times, vel, bpm, err := plan(piece, s)
+		if err != nil {
+			return err
+		}
+		if s.BeatTimes == nil && rules.usesRules() {
+			raw["beat_times"], raw["tempo_bpm"] = toAny(times), bpm
+			style["timing"] = true
+		}
+		if s.BarVel == nil {
+			raw["bar_vel"] = toAny(vel)
+			style["loudness"] = true
+		}
 	}
 
 	// The changes asked for on the command line are made to the settings, so the
 	// settings file written beside the MP3 says exactly what was played.
-	var changes []string
-	style, _ := raw["style"].(map[string]any)
-	if style == nil {
-		return fmt.Errorf("%s has no \"style\" part", settingsPath)
-	}
 	if tempo, ok, err := o.number("tempo"); err != nil {
 		return err
 	} else if ok {
@@ -321,7 +438,14 @@ func play(name string, o options) error {
 				times[i] = v / tempo
 			}
 		}
-		if bpm, ok := raw["tempo_bpm"].(float64); ok {
+		bpm, ok := raw["tempo_bpm"].(float64)
+		if !ok && len(times) == 0 { // no tempo in the settings: the piece's own, or 100
+			if bpm = piece.BPM; bpm == 0 {
+				bpm = 100
+			}
+			ok = true
+		}
+		if ok {
 			raw["tempo_bpm"] = bpm * tempo
 		}
 		changes = append(changes, fmt.Sprintf("tempo x %g", tempo))
@@ -350,14 +474,10 @@ func play(name string, o options) error {
 	if err != nil {
 		return fmt.Errorf("reading the settings: %w", err)
 	}
-	piece := pieces[s.Piece]
-	if piece == nil {
-		return fmt.Errorf("%s is for a piece called %q, which is not in the notes", settingsPath, s.Piece)
-	}
 	if rh, ok, err := o.number("rh"); err != nil {
 		return err
 	} else if ok { // every played bar of the right hand
-		order, _ := playingOrder(piece.Bars, s.PlayRepeats)
+		order, _ := playingOrder(piece.score, s.PlayRepeats)
 		bars := make([]any, len(order))
 		for i := range bars {
 			was := 0.0
@@ -375,18 +495,18 @@ func play(name string, o options) error {
 
 	out := o.named["out"]
 	if out == "" {
-		out = filepath.Join(root, "music", "k265", "out", piece.Name+".mp3")
+		out = filepath.Join(outFolder(), piece.Name+".mp3")
 	}
 	if !strings.HasSuffix(strings.ToLower(out), ".mp3") {
 		return fmt.Errorf("%s: the audio is written as MP3; use a name ending .mp3", out)
 	}
 	base := strings.TrimSuffix(out, filepath.Ext(out))
-	midi, saved := base+".mid", base+".json"
+	midi, saved := base+".mid", base+".played.json" // not .json: that name beside a score is its settings file
 	midiOnly := o.named["midi"] != ""
 	if midiOnly {
 		err = free(o, midi, saved)
 	} else {
-		if err = needTools(root); err == nil {
+		if err = needTools(); err == nil {
 			err = free(o, out, midi, saved)
 		}
 	}
@@ -425,31 +545,33 @@ func play(name string, o options) error {
 	}
 	hall := s.Reverb
 	if hall == "" {
+		hall = s.Style.Reverb // the player's room
+	}
+	if hall == "" && settingsPath != "" && o.named["player"] == "" {
 		hall = "hall" // settings from before the reverb was recorded
+	}
+	if hall == "" {
+		hall = defaultHall
 	}
 	peak := -1.0
 	if s.PeakDB != nil {
 		peak = *s.PeakDB
 	}
-	if err := renderAudio(midi, out, soundFontPath(root), hall, peak); err != nil {
+	if err := renderAudio(midi, out, soundFontPath(), hall, peak); err != nil {
 		return err
 	}
-	fmt.Printf("%s: %.0f s  ->  %s  (+ .mid and .json beside it)\n", what, length, out)
+	fmt.Printf("%s: %.0f s  ->  %s  (+ .mid and .played.json beside it)\n", what, length, out)
 	return nil
 }
 
 func render(midi string, o options) error {
-	root, err := repoRoot()
-	if err != nil {
-		return err
-	}
 	if _, err := os.Stat(midi); err != nil {
 		return err
 	}
 	out := o.named["out"]
 	if out == "" {
 		name := strings.TrimSuffix(filepath.Base(midi), filepath.Ext(midi))
-		out = filepath.Join(root, "music", "k265", "out", name+".mp3")
+		out = filepath.Join(outFolder(), name+".mp3")
 	}
 	if !strings.HasSuffix(strings.ToLower(out), ".mp3") {
 		return fmt.Errorf("%s: the audio is written as MP3; use a name ending .mp3", out)
@@ -458,7 +580,7 @@ func render(midi string, o options) error {
 	if hall == "" {
 		hall = defaultHall
 	}
-	if err := needTools(root); err != nil {
+	if err := needTools(); err != nil {
 		return err
 	}
 	if err := free(o, out); err != nil {
@@ -467,7 +589,7 @@ func render(midi string, o options) error {
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 		return err
 	}
-	if err := renderAudio(midi, out, soundFontPath(root), hall, -1); err != nil {
+	if err := renderAudio(midi, out, soundFontPath(), hall, -1); err != nil {
 		return err
 	}
 	fmt.Printf("%s  ->  %s  (reverb: %s)\n", midi, out, hall)

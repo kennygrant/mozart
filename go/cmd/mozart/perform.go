@@ -15,25 +15,94 @@ import (
 	"strconv"
 )
 
-// Style is the "style" part of a settings file: the general choices.
+// Style is the player: the general choices that hold for any piece. It is the "style"
+// part of a settings file, and it is what a player file (--player) holds. Every field
+// is optional. player.go turns the timing and loudness rules into the moment of every
+// beat and the loudness of every bar; the rest is used directly by the performer.
 type Style struct {
+	// As recorded by the Python scripts.
 	Echo     *bool   `json:"echo"`     // second passes softer
 	Loudness bool    `json:"loudness"` // per-bar loudness is given (so no echo unless asked)
 	Timing   bool    `json:"timing"`   // the time of every beat is given
 	LHVel    float64 `json:"lh_vel"`   // the left hand louder (+) or softer (-)
 	Trills   string  `json:"trills"`   // "all", "repeat", "first" or "none"
 	Seed     int64   `json:"seed"`     // for the small random variations
+
+	// Timing rules (used when a settings file has no beat_times).
+	TempoFactor      float64            `json:"tempo_factor"`        // the piece's own tempo times this
+	TempoFactorSkip  []string           `json:"tempo_factor_skip"`   // pieces (by name) played at their own tempo
+	PhraseBars       int                `json:"phrase_bars"`         // bars in a phrase (8)
+	MidPhrasePush    float64            `json:"mid_phrase_push"`     // a little faster in the middle of each phrase (0.03 = 3%)
+	SlowBarsInPhrase map[string]float64 `json:"slow_bars_in_phrase"` // bar of the phrase (1-8) -> beats this much longer (1.07)
+	SlowBars         map[string]float64 `json:"slow_bars"`           // the same by bar number of the piece (for one piece)
+	FirstBar         float64            `json:"first_bar"`           // the first bar this much broader
+	PenultimateBar   float64            `json:"penultimate_bar"`     // the bar before the last, likewise
+	Ritardando       *struct {
+		Bars int     `json:"bars"` // slow down gradually over this many bars before the last
+		To   float64 `json:"to"`   // until beats are this much longer
+	} `json:"ritardando"`
+	FinalStretch []float64 `json:"final_stretch"` // the last bar: [inner beats x, whole bar x, plus seconds]
+
+	// Loudness rules (used when a settings file has no bar_vel).
+	BarVelInPhrase map[string]float64 `json:"bar_vel_in_phrase"` // bar of the phrase (1-8) -> louder (+) or softer (-)
+	BarVel         map[string]float64 `json:"bar_vel"`           // the same by bar number of the piece
+
+	// The player's touch. The defaults are the values the Python scripts have built in.
+	MelodyVel        *float64           `json:"melody_vel"`        // loudness of the right hand before shaping (60)
+	AccompanimentVel *float64           `json:"accompaniment_vel"` // and of the left (40)
+	PhraseSwell      []float64          `json:"phrase_swell"`      // rise and fall over a phrase: [right, left] ([12, 6])
+	BeatAccent       []float64          `json:"beat_accent"`       // [right on the beat, left on the beat, left off it] ([4, 3, -4])
+	EchoVel          *float64           `json:"echo_vel"`          // a second pass, when echo is on (-10)
+	Touch            map[string]float64 `json:"touch"`             // how long keys are held, as a share of the written length:
+	// "melody" (0.82), "accompaniment" (0.78), "long" (half notes and longer, 0.92), "short" (sixteenths and shorter, 0.95)
+	TimingJitter  *float64 `json:"timing_jitter"`  // random unevenness of each note's start, in seconds (0.007)
+	VelJitter     *float64 `json:"vel_jitter"`     // random unevenness of loudness (3)
+	MelodyLead    *float64 `json:"melody_lead"`    // the right hand this much ahead of the left, in seconds (0.008)
+	Reverb        string   `json:"reverb"`         // the room, when the settings file names none
+	ScoreStaccato *bool    `json:"score_staccato"` // false: pass over the staccato dots written in the score
+}
+
+func value(p *float64, otherwise float64) float64 {
+	if p != nil {
+		return *p
+	}
+	return otherwise
+}
+
+func item(list []float64, i int, otherwise float64) float64 {
+	if i < len(list) {
+		return list[i]
+	}
+	return otherwise
+}
+
+func (st Style) touch(kind string, otherwise float64) float64 {
+	if v, ok := st.Touch[kind]; ok {
+		return v
+	}
+	return otherwise
+}
+
+// phraseBars is the length of a phrase in bars: 8 unless the style says otherwise.
+func (st Style) phraseBars() int {
+	if st.PhraseBars > 0 {
+		return st.PhraseBars
+	}
+	return 8
 }
 
 // Settings is one performance's recipe, as saved in music/k265/midi/settings/.
 type Settings struct {
-	Piece       string    `json:"piece"`
-	Reverb      string    `json:"reverb"`
-	PeakDB      *float64  `json:"peak_db"`
-	Style       Style     `json:"style"`
-	PlayRepeats []bool    `json:"play_repeats"` // which repeats are played (all, when absent)
-	BeatTimes   []float64 `json:"beat_times"`   // the moment of every beat, in seconds
-	BarVel      []float64 `json:"bar_vel"`      // louder or softer, for every played bar
+	Piece         string    `json:"piece"`
+	Reverb        string    `json:"reverb"`
+	PeakDB        *float64  `json:"peak_db"`
+	Style         Style     `json:"style"`
+	TempoBPM      float64   `json:"tempo_bpm"`      // quarter notes a minute, when beat_times is not given
+	GentleStart   bool      `json:"gentle_start"`   // ease into the first two bars (only without beat_times)
+	ScoreStaccato *bool     `json:"score_staccato"` // false: pass over the staccato dots written in the score
+	PlayRepeats   []bool    `json:"play_repeats"`   // which repeats are played (all, when absent)
+	BeatTimes     []float64 `json:"beat_times"`     // the moment of every beat, in seconds
+	BarVel        []float64 `json:"bar_vel"`        // louder or softer, for every played bar
 
 	// Shaping. Bars are played bars, counted from 0.
 	RHBarVel         []float64                       `json:"rh_bar_vel"`
@@ -54,6 +123,15 @@ type Settings struct {
 	LegatoPedalBars  []int                           `json:"legato_pedal_bars"`
 	FermataHolds     [][2]float64                    `json:"fermata_holds"` // [beat, extra seconds]
 	EvenGraceBars    []int                           `json:"even_grace_bars"`
+}
+
+// playsStaccatoDots says whether the staccato dots in the score are played: yes,
+// unless the settings file or the player says score_staccato: false.
+func (s *Settings) playsStaccatoDots() bool {
+	if s.ScoreStaccato != nil {
+		return *s.ScoreStaccato
+	}
+	return s.Style.ScoreStaccato == nil || *s.Style.ScoreStaccato
 }
 
 func loadSettings(path string) (*Settings, map[string]any, error) {
@@ -117,10 +195,12 @@ var markLoudness = map[string]float64{"pp": -10, "p": 0, "mp": 4, "mf": 7, "f": 
 
 var cMajor = map[int]bool{0: true, 2: true, 4: true, 5: true, 7: true, 9: true, 11: true}
 
-// upperNeighbour is the note a trill alternates with: the next note of the C major scale.
-func upperNeighbour(pitch int) int {
+// upperNeighbour is the note a trill alternates with: the next note up in the scale
+// of the key signature (fifths: the number of sharps, or minus the number of flats).
+func upperNeighbour(pitch, fifths int) int {
+	shift := ((7*fifths)%12 + 12) % 12
 	for p := pitch + 1; ; p++ {
-		if cMajor[p%12] {
+		if cMajor[((p-shift)%12+12)%12] {
 			return p
 		}
 	}
@@ -132,7 +212,7 @@ func clampVelocity(v, floor float64) int { return int(math.Max(floor, math.Min(1
 
 // perform plays a piece from its settings and returns the events in time order.
 func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
-	order, secondPasses := playingOrder(piece.Bars, s.PlayRepeats)
+	order, secondPasses := playingOrder(piece.score, s.PlayRepeats)
 	rh, rhMarks, err := readHand(piece, order, true)
 	if err != nil {
 		return nil, err
@@ -146,16 +226,24 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 	sort.SliceStable(marks, func(i, j int) bool { return marks[i].Beat < marks[j].Beat })
 
 	luck := chance{r: rand.New(rand.NewSource(s.Style.Seed)), plain: plain}
-	beatsPerBar := float64(piece.BeatsPerBar)
+	bpm := piece.BPM // the built-in pieces and files with a tempo mark have their own
+	if s.TempoBPM > 0 && (s.BeatTimes == nil || bpm == 0) {
+		bpm = s.TempoBPM
+	}
+	if bpm == 0 {
+		bpm = 100
+	}
+	beatsPerBar := piece.beatsPerBar()
 	bars := len(order)
 	totalBeats := float64(bars) * beatsPerBar
-	const phraseBars = 8.0
+	phraseBars := float64(s.Style.phraseBars())
+	st := s.Style
 
 	echo := !s.Style.Loudness
 	if s.Style.Echo != nil {
 		echo = *s.Style.Echo
 	}
-	gentleStart := piece.GentleStart && !s.Style.Timing
+	gentleStart := (piece.GentleStart || s.GentleStart) && !s.Style.Timing
 	staccatoArt, lastBarArt, floor := 0.5, 1.6, 26.0
 	if s.StaccatoArt != nil {
 		staccatoArt = *s.StaccatoArt
@@ -212,7 +300,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			return bt[i] + (bt[i+1]-bt[i])*(beat-float64(i))
 		}
 	} else { // no beat times given: a steady tempo with a little give at the phrase ends
-		base := 60.0 / piece.BPM
+		base := 60.0 / bpm
 		beatLength := func(b float64) float64 {
 			bar := math.Floor(b / beatsPerBar)
 			pos := math.Mod(bar, phraseBars) + math.Mod(b, beatsPerBar)/beatsPerBar
@@ -277,7 +365,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 		return v
 	}
 	graceLength := 0.065
-	if piece.BPM < 60 {
+	if bpm < 60 {
 		graceLength = 0.075
 	}
 	key := func(beat float64) float64 { return math.Round(beat*1e6) / 1e6 }
@@ -331,23 +419,23 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			onBeat := math.Mod(beat, beatsPerBar) == 0
 			var vel float64
 			if melody { // the phrase rises and falls; it starts soft
-				vel = 60 + 12*math.Sin(math.Pi*pos)
+				vel = value(st.MelodyVel, 60) + item(st.PhraseSwell, 0, 12)*math.Sin(math.Pi*pos)
 				if onBeat {
-					vel += 4
+					vel += item(st.BeatAccent, 0, 4)
 				}
 			} else { // the accompaniment: soft, lighter off the beat
-				vel = 40 + 6*math.Sin(math.Pi*pos)
+				vel = value(st.AccompanimentVel, 40) + item(st.PhraseSwell, 1, 6)*math.Sin(math.Pi*pos)
 				if onBeat {
-					vel += 3
+					vel += item(st.BeatAccent, 1, 3)
 				} else {
-					vel -= 4
+					vel += item(st.BeatAccent, 2, -4)
 				}
 			}
 			if gentleStart && bar < 2 {
 				vel *= 0.75 + 0.25*(beat/(2*beatsPerBar))
 			}
 			if echo && inSecondPass(bar) {
-				vel -= 10
+				vel += value(st.EchoVel, -10)
 			}
 			if melody {
 				vel += markAt(beat)
@@ -382,14 +470,17 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			}
 
 			// how long the key is held, as a share of the written length
-			share := 0.78
+			share := st.touch("accompaniment", 0.78)
 			switch {
 			case length >= 2:
-				share = 0.92
+				share = st.touch("long", 0.92)
 			case length <= 0.25:
-				share = 0.95
+				share = st.touch("short", 0.95)
 			case melody:
-				share = 0.82
+				share = st.touch("melody", 0.82)
+			}
+			if n.Staccato && s.playsStaccatoDots() { // a staccato dot in the score
+				share = 0.5
 			}
 			if s.StaccatoBars != nil && inBars(s.StaccatoBars[hand], bar) && length >= 0.5 && length < 2 && !n.Trill {
 				share = math.Min(share, staccatoArt)
@@ -400,9 +491,9 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			if bar >= bars-1 { // let the last note ring
 				share = lastBarArt
 			}
-			on := timeOf(beat) + luck.gauss(0.007)
+			on := timeOf(beat) + luck.gauss(value(st.TimingJitter, 0.007))
 			if melody {
-				on -= 0.008
+				on -= value(st.MelodyLead, 0.008)
 			}
 			off := timeOf(beat + length*share)
 			next := beat + length
@@ -423,7 +514,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			if trill && len(n.Pitches) == 1 {
 				// a short classical trill: one or two turns with the note above, then the note itself held
 				main := n.Pitches[0]
-				above := upperNeighbour(main)
+				above := upperNeighbour(main, piece.Fifths)
 				turns := luck.trillTurns()
 				quick := luck.between(0.045, 0.06)
 				t := on
@@ -447,7 +538,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 				continue
 			}
 			for _, p := range n.Pitches {
-				down(on, p, clampVelocity(vel+luck.gauss(3), floor))
+				down(on, p, clampVelocity(vel+luck.gauss(value(st.VelJitter, 3)), floor))
 				up(off, p)
 			}
 		}
