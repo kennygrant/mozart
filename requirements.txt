@@ -1,0 +1,12 @@
+# Python packages used by the scripts (pip install -r requirements.txt).
+# Two programs are needed as well, installed separately: fluidsynth and ffmpeg.
+music21
+mido
+pedalboard
+numpy
+scipy
+verovio
+cairosvg
+pypdf
+reportlab
+pillow

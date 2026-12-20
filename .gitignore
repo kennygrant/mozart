@@ -1,2 +1,13 @@
 # macOS folder settings
 .DS_Store
+
+# The piano SoundFont (32 MB): fetch it with scripts/get_soundfont.sh
+soundfonts/*.sf2
+
+# New renders made with the scripts
+music/k265/out/
+
+# Python
+.venv/
+__pycache__/
+*.pyc

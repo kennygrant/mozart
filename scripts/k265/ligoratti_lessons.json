@@ -1,0 +1,30 @@
+{
+  "_about": "General performance lessons drawn from comparing our Thema with Stefano Ligoratti's (26 Nov 2026). Not a copy of his performance: simple rules tied to positions in the 24-bar form that every variation shares (form bars 1-8 | 9-24). Applied by lessons_render.py; per-piece results are saved to Music/vN/settings/.",
+
+  "tempo_factor": 1.2,
+  "_tempo_factor": "he plays the Thema ~21% faster than our setting (123.8 vs 102.3 measured)",
+  "tempo_factor_skip": ["var11", "var12"],
+  "_tempo_factor_skip": "keep our tempo where he is slower (XI Adagio) or the same (XII)",
+  "mid_phrase_push": 0.03,
+  "_mid_phrase_push": "our small push in the middle of each 8-bar phrase, kept",
+  "slow_bars": {"7": 1.07, "15": 1.05, "23": 1.07},
+  "_slow_bars": "beat length factor per form bar: he takes time in the bar before the cadence (where the Thema's trill is), ~7-8% slower",
+  "cadence_ritardando": false,
+  "_cadence_ritardando": "he keeps the cadence bars (8, 16, 24) in tempo; our usual relaxing into each phrase end is dropped",
+  "first_bar": 1.02,
+  "penultimate_bar": 1.17,
+  "_penultimate_bar": "final pass: the bar before the last one broadened (~-15% tempo, as his bar 23)",
+  "final_stretch": [1.4, 2.8, 0.6],
+  "_final_stretch": "last bar held like a fermata: inner beats x1.4 of the previous beat, end at x2.8 + 0.6 s",
+
+  "bar_vel": {"3": 5, "4": -8, "7": 5, "9": -6, "10": -6, "11": -6, "12": -8, "13": -6, "14": -6,
+              "15": 12, "16": 12, "19": 5, "20": -8, "23": 5},
+  "_bar_vel": "velocity offset per form bar (3.5 velocity ~ 1 dB): lean into bars 3/7/19/23, let the resolutions 4/12/20 fall away, middle section (9-14) quieter, swell into the return (15-16). Bars not listed: 0. A coda (Var. XII) gets no offsets.",
+  "echo": false,
+  "_echo": "repeats at full volume",
+  "lh_vel": -7,
+  "_lh_vel": "left hand lighter, ~3 dB: his melody stands ~3 dB further above the bass than ours",
+  "trills": "repeat",
+  "_trills": "trills are optional ornaments: played on the repeats only, very short",
+  "seed": 7
+}

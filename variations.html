@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twelve Variations, K. 265 · Playing Mozart with Claude</title>
+  <meta name="description" content="Listen to Mozart’s Twelve Variations on “Ah, vous dirai-je, Maman”, K. 265. Every note was transcribed and every phrase shaped in conversation with Claude.">
+  <link rel="stylesheet" href="site/site.css">
+</head>
+<body data-work="Mozart: Twelve Variations, K. 265">
+  <div class="page">
+
+    <header class="top">
+      <a class="name" href="index.html">Playing Mozart with Claude</a>
+      <nav aria-label="Site">
+        <a href="index.html">The story</a>
+        <a href="https://github.com/kennygrant/mozart">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="head">
+        <p class="composer">Wolfgang Amadeus Mozart · K.&nbsp;265</p>
+        <h1>Twelve Variations</h1>
+        <p class="tune">on “Ah, vous dirai-je, Maman”</p>
+        <div class="actions">
+          <button type="button" class="play-all" data-label="Play all · 13:24">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg>
+            <span class="label">Play all · 13:24</span>
+          </button>
+          <a href="music/k265/scores/k265_full_score.pdf">Full score (PDF)</a>
+        </div>
+      </div>
+
+      <!-- One row per piece, with a short note on how it was shaped.
+           site/player.js draws each waveform and plays the audio. -->
+      <ol class="pieces noted">
+      <li class="piece" data-piece="k265_thema" data-src="music/k265/audio/k265_thema.mp3">
+        <button type="button" aria-label="Play Thema">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Thema</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_thema.mp3" download aria-label="Download Thema (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_thema.pdf" aria-label="The score of Thema (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">First time it starts soft and grows; the repeat is staccato, with a controlled trill. The second section starts soft and the ending is gentle.</p>
+      </li>
+      <li class="piece" data-piece="k265_var1" data-src="music/k265/audio/k265_var1.mp3">
+        <button type="button" aria-label="Play Variation I">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation I</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var1.mp3" download aria-label="Download Variation I (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var1.pdf" aria-label="The score of Variation I (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">A little staccato first time, then the repeat softer. The left hand swells through the second section, which ends staccato and at a slower tempo.</p>
+      </li>
+      <li class="piece" data-piece="k265_var2" data-src="music/k265/audio/k265_var2.mp3">
+        <button type="button" aria-label="Play Variation II">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation II</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var2.mp3" download aria-label="Download Variation II (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var2.pdf" aria-label="The score of Variation II (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">The hands are balanced so the running left hand doesn’t cover the tune, with a slow swell at the opening and a fade at the end.</p>
+      </li>
+      <li class="piece" data-piece="k265_var3" data-src="music/k265/audio/k265_var3.mp3">
+        <button type="button" aria-label="Play Variation III">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation III</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var3.mp3" download aria-label="Download Variation III (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var3.pdf" aria-label="The score of Variation III (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">I played around with timing on this one, starting slow, speeding up and also with changing the balance between the hands at different points.</p>
+      </li>
+      <li class="piece" data-piece="k265_var4" data-src="music/k265/audio/k265_var4.mp3">
+        <button type="button" aria-label="Play Variation IV">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation IV</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var4.mp3" download aria-label="Download Variation IV (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var4.pdf" aria-label="The score of Variation IV (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">Phrasing inspired by Simone Renzi’s recording, at a more moderate tempo, with a slight push to the ending.</p>
+      </li>
+      <li class="piece" data-piece="k265_var5" data-src="music/k265/audio/k265_var5.mp3">
+        <button type="button" aria-label="Play Variation V">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation V</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var5.mp3" download aria-label="Download Variation V (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var5.pdf" aria-label="The score of Variation V (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">I had fun with this one, it’s playful and light and I think Claude managed well with the off-beat notes passed between the hands.</p>
+      </li>
+      <li class="piece" data-piece="k265_var6" data-src="music/k265/audio/k265_var6.mp3">
+        <button type="button" aria-label="Play Variation VI">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation VI</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var6.mp3" download aria-label="Download Variation VI (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var6.pdf" aria-label="The score of Variation VI (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">The left-hand rolling runs dominate at the opening, then in the second section control hands over to the right hand and the left hand is softer.</p>
+      </li>
+      <li class="piece" data-piece="k265_var7" data-src="music/k265/audio/k265_var7.mp3">
+        <button type="button" aria-label="Play Variation VII">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation VII</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var7.mp3" download aria-label="Download Variation VII (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var7.pdf" aria-label="The score of Variation VII (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">Dynamics in the middle section inspired by Renzi’s recording, the hands balanced, and a short cadence in tempo.</p>
+      </li>
+      <li class="piece" data-piece="k265_var8" data-src="music/k265/audio/k265_var8.mp3">
+        <button type="button" aria-label="Play Variation VIII">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation VIII</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var8.mp3" download aria-label="Download Variation VIII (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var8.pdf" aria-label="The score of Variation VIII (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">Quiet and connected throughout, with bars 14 to 16 softer still.</p>
+      </li>
+      <li class="piece" data-piece="k265_var9" data-src="music/k265/audio/k265_var9.mp3">
+        <button type="button" aria-label="Play Variation IX">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation IX</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var9.mp3" download aria-label="Download Variation IX (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var9.pdf" aria-label="The score of Variation IX (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">A stronger opening, the hands evenly balanced, staccato, and more reverb than the other pieces.</p>
+      </li>
+      <li class="piece" data-piece="k265_var10" data-src="music/k265/audio/k265_var10.mp3">
+        <button type="button" aria-label="Play Variation X">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation X</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var10.mp3" download aria-label="Download Variation X (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var10.pdf" aria-label="The score of Variation X (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">Faster, with bold bass octaves. The first section is played once only.</p>
+      </li>
+      <li class="piece" data-piece="k265_var11" data-src="music/k265/audio/k265_var11.mp3">
+        <button type="button" aria-label="Play Variation XI">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation XI</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var11.mp3" download aria-label="Download Variation XI (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var11.pdf" aria-label="The score of Variation XI (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">Soft, with pedal on the opening repeat, ornaments on the second repeat and pauses at the fermatas. The timing is inspired by Stefano Ligoratti’s recording.</p>
+      </li>
+      <li class="piece" data-piece="k265_var12" data-src="music/k265/audio/k265_var12.mp3">
+        <button type="button" aria-label="Play Variation XII">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Variation XII</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var12.mp3" download aria-label="Download Variation XII (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="round" href="music/k265/scores/k265_var12.pdf" aria-label="The score of Variation XII (PDF)" title="Score (PDF)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 12V3l6-1.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="4.6" cy="12.1" rx="2.1" ry="1.6" fill="currentColor"/><ellipse cx="10.6" cy="10.6" rx="2.1" ry="1.6" fill="currentColor"/></svg></a>
+        <p class="note">I think this one is my favourite – a balanced opening, the upper notes singing out, bars 15 and 16 quieter, and a soft ending in tempo.</p>
+      </li>
+      </ol>
+      <p class="status" role="status"></p>
+      <!-- Two pianists' recordings of the whole set, and one variation side by side.
+           Each list stops at its own end. Their recordings are CC BY 3.0, from IMSLP. -->
+      <h2 class="section">Variation XI, three ways</h2>
+      <p class="story">Compare the different interpretations of this piece. In particular near the end Ligoratti has a lot of fun with the timing, something Claude wouldn’t consider unless pushed. Renzi plays this a lot faster, which I feel loses something, but it does perhaps fit better with all the other pieces in tempo. Notice the varying volume and soft playing of the humans here in comparison with Claude who plays it a bit heavily in spite of my imprecations not to do so – they’re moving from mournful to playful and back and flitting between very slow tempos to something much faster in places.</p>
+      <ol class="pieces noted other">
+      <li class="piece" data-piece="ligoratti_k265_var11" data-src="music/k265/recordings/ligoratti_k265_var11.mp3">
+        <button type="button" aria-label="Play Stefano Ligoratti">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Stefano Ligoratti</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/recordings/ligoratti_k265_var11.mp3" download aria-label="Download Stefano Ligoratti (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="note">Cut from his recording of the whole set (<a href="https://imslp.org/wiki/Variations_on_'Ah,_vous_dirai-je_maman'_K.265_(Mozart,_Wolfgang_Amadeus)">IMSLP</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>).</p>
+      </li>
+      <li class="piece" data-piece="renzi_k265_var11" data-src="music/k265/recordings/renzi_k265_var11.mp3">
+        <button type="button" aria-label="Play Simone Renzi">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Simone Renzi</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/recordings/renzi_k265_var11.mp3" download aria-label="Download Simone Renzi (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="note">Cut from his recording of the whole set (<a href="https://imslp.org/wiki/Variations_on_'Ah,_vous_dirai-je_maman'_K.265_(Mozart,_Wolfgang_Amadeus)">IMSLP</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>).</p>
+      </li>
+      <li class="piece" data-piece="k265_var11" data-src="music/k265/audio/k265_var11.mp3">
+        <button type="button" aria-label="Play Claude">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Claude</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/audio/k265_var11.mp3" download aria-label="Download Claude (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="note">The version in the list above.</p>
+      </li>
+      </ol>
+
+      <h2 class="section">The whole set, played by real musicians</h2>
+      <p class="story">This is a really interesting comparison with my poorer Claude recordings, notice that these other recordings have a lot more interpretation, subtle variation in timing and volume, and a more human feel. This is the biggest problem Claude has in playing music.</p>
+      <ol class="pieces noted other">
+      <li class="piece" data-piece="ligoratti_k265" data-src="music/k265/recordings/ligoratti_k265.mp3">
+        <button type="button" aria-label="Play Stefano Ligoratti">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Stefano Ligoratti</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/recordings/ligoratti_k265.mp3" download aria-label="Download Stefano Ligoratti (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="note">His recording, unchanged (<a href="https://imslp.org/wiki/Variations_on_'Ah,_vous_dirai-je_maman'_K.265_(Mozart,_Wolfgang_Amadeus)">IMSLP</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>).</p>
+      </li>
+      <li class="piece" data-piece="renzi_k265" data-src="music/k265/recordings/renzi_k265.mp3">
+        <button type="button" aria-label="Play Simone Renzi">
+          <span class="mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 14 14"><path class="icon-play" d="M3 1.5v11l9-5.5z" fill="currentColor"/><path class="icon-pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg></span>
+          <span class="title">Simone Renzi</span>
+        </button>
+        <svg class="wave" viewBox="0 0 1100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="time"></span>
+        <a class="round" href="music/k265/recordings/renzi_k265.mp3" download aria-label="Download Simone Renzi (MP3)" title="Download the MP3"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="note">His recording, unchanged (<a href="https://imslp.org/wiki/Variations_on_'Ah,_vous_dirai-je_maman'_K.265_(Mozart,_Wolfgang_Amadeus)">IMSLP</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>).</p>
+      </li>
+      </ol>
+
+      <noscript><p>The player needs JavaScript. The audio files are in <a href="music/k265/audio/">music/k265/audio</a>.</p></noscript>
+    </main>
+
+    <footer class="credits">
+      <h2>Credits</h2>
+      <ul>
+        <li>The notes were transcribed from the <a href="https://dme.mozarteum.at/DME/nma/start.php?l=2">Neue Mozart-Ausgabe</a>, the scholarly edition of Mozart’s works (series IX, volume 26, edited by Kurt von Fischer, 1961; via <a href="https://imslp.org/wiki/Variations_on_'Ah,_vous_dirai-je_maman'_K.265_(Mozart,_Wolfgang_Amadeus)">IMSLP</a>).</li>
+        <li>They were checked against an early <a href="music/k265/sources/porro_variations_score.pdf">Paris print, chez Porro</a> (Paris, undated; dated between 1786 and 1796 in the Library of Congress’s catalogue; the copy scanned appears to be Harvard Library’s, listed in the <a href="https://www.loc.gov/item/consortium.hvd_011433003/">Music Treasures Consortium</a> at the Library of Congress; via <a href="https://imslp.org/wiki/Variations_on_'Ah,_vous_dirai-je_maman'_K.265_(Mozart,_Wolfgang_Amadeus)">IMSLP</a>) and against <a href="music/k265/sources/mozart_autograph.pdf">Mozart’s manuscript</a> (Vienna, 1781–82; via IMSLP).</li>
+        <li>Rights in the Porro scan: the consortium makes its items freely available for scholarly use, and says other uses may need permission from, or credit to, the library that holds the item. <a href="https://library.harvard.edu/policy-access-digital-reproductions-works-public-domain">Harvard Library</a> claims no copyright in its openly available scans of public-domain works.</li>
+        <li>The playing learned from recordings by <a href="https://imslp.org/wiki/Variations_on_'Ah,_vous_dirai-je_maman'_K.265_(Mozart,_Wolfgang_Amadeus)">Stefano Ligoratti and Simone Renzi</a> (IMSLP, CC BY 3.0; Ligoratti’s has been there since 2010), in particular where Claude was getting the timing particularly wrong on Variation XI. Some of this was encoded in ligoratti_lessons.json for use across the pieces. I haven’t attempted to ape the style of any particular pianist here though.</li>
+        <li>Piano sound: <a href="https://www.schristiancollins.com/generaluser">GeneralUser GS</a> by S. Christian Collins (version 2.0.3, 2026). The first version on the story page used the FluidR3 piano by Frank Wen (2000–2008, MIT licence).</li>
+        <li>How this was made: <a href="index.html">the story</a>. Everything is in the <a href="https://github.com/kennygrant/mozart">GitHub repository</a>.</li>
+      </ul>
+    </footer>
+
+  </div>
+  <script src="site/waveforms.js"></script>
+  <script src="site/player.js"></script>
+</body>
+</html>

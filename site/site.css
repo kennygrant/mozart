@@ -1,0 +1,223 @@
+/* Playing Mozart with Claude: the look of every page.
+   Colours and type follow the old Paris print that sits behind the page. */
+
+/* Fonts, kept in this repo (SIL Open Font License; see site/fonts/). */
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500; font-display: swap;
+  src: url(fonts/cormorant-garamond-latin-500-italic.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 600; font-display: swap;
+  src: url(fonts/cormorant-garamond-latin-600-italic.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(fonts/eb-garamond-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url(fonts/eb-garamond-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url(fonts/eb-garamond-latin-500-normal.woff2) format("woff2"); }
+
+:root {
+  --ink: #2a2118;          /* text */
+  --paper: #e9dfc9;        /* the page */
+  --sheet: #f6f0e2;        /* the list's own paper */
+  --rule: #cfc2a4;         /* lines between rows */
+  --edge: #b7a888;         /* border of the list */
+  --quiet: #b5a685;        /* waveform not yet played */
+  --played: #8a3b12;       /* waveform already played, and the piece that is playing */
+  --display: "Cormorant Garamond", Georgia, serif;
+  --text: "EB Garamond", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 1.125rem/1.5 var(--text);
+}
+
+/* The old print, held still behind the page while the content scrolls over it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(233, 223, 201, 0.80), rgba(233, 223, 201, 0.88)),
+    url(porro-page.jpg) center top / cover var(--paper);
+}
+
+/* The home page has the print's title page behind it instead of the music. */
+body.home::before {
+  background:
+    linear-gradient(rgba(233, 223, 201, 0.58), rgba(233, 223, 201, 0.70)),
+    url(porro-title.jpg) center top / cover var(--paper);
+}
+
+a { color: var(--ink); }
+a:hover { color: var(--played); }
+:focus-visible { outline: 2px solid var(--played); outline-offset: 3px; }
+
+.page { max-width: 57.5rem; margin: 0 auto; padding: 1.75rem 2rem 4rem; }
+
+/* Top line: the site's name and two links. */
+.top {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: 0.5rem 1.75rem; padding-bottom: 0.875rem; border-bottom: 1px solid var(--ink);
+}
+.top .name { font: italic 600 1.5rem/1.2 var(--display); text-decoration: none; }
+.top nav { display: flex; gap: 1.5rem; }
+
+/* Heading. */
+.head { padding: 3.25rem 0 2.5rem; }
+.head .composer { margin: 0 0 0.875rem; font-size: 1.0625rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.head h1 { margin: 0; font: italic 500 clamp(3.25rem, 9vw, 5.25rem)/0.98 var(--display); }
+.head .tune { margin: 0.75rem 0 0; font: 500 clamp(1.5rem, 4.2vw, 2.125rem)/1.15 var(--display); }
+.head .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem 1.5rem; margin-top: 1.875rem; }
+.play-all {
+  display: inline-flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0 1.75rem;
+  border: 0; border-radius: 1.625rem; background: rgba(42, 33, 24, 0.65); color: #f3ecdc;   /* see-through, round ends */
+  font: 500 1.25rem var(--text); cursor: pointer;
+}
+.play-all:hover { background: rgba(42, 33, 24, 0.85); }
+.head .actions a { font-size: 1.25rem; padding: 0.75rem 0.25rem; }
+
+/* The list of pieces. */
+.pieces {
+  list-style: none; margin: 0; padding: 0.375rem 1.75rem 0.5rem;
+  border-radius: 0.875rem; background: rgba(246, 240, 226, 0.45);     /* see-through, round corners, no outline */
+}
+.piece { display: flex; align-items: center; gap: 1.25rem; min-height: 3.875rem; border-bottom: 1px solid var(--rule); }
+.piece:last-child { border-bottom: 0; }
+
+/* The button holds the round play mark and the name. */
+.piece button {
+  flex: none; display: flex; align-items: center; gap: 1.25rem; min-height: 3.875rem; padding: 0;
+  border: 0; background: none; color: inherit; cursor: pointer; text-align: left;
+}
+.piece .mark {
+  flex: none; width: 2.5rem; height: 2.5rem; border: 1px solid currentColor; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.piece .title { width: 10.5rem; font: italic 500 1.75rem/1.1 var(--display); }
+.piece.current { color: var(--played); }
+.piece button:hover .mark { background: rgba(42, 33, 24, 0.08); }
+
+/* A short note under a piece, in line with its name. */
+.pieces.noted .piece { flex-wrap: wrap; row-gap: 0; }
+.piece .note { order: 9; flex-basis: 100%; margin: -0.375rem 0 0.875rem; padding-left: 3.75rem; font-size: 1.0625rem; font-style: italic; line-height: 1.4; text-wrap: pretty; }
+
+/* The little waveform. Click it to jump to that moment. */
+.wave { flex: 1 1 10rem; min-width: 0; height: 1.875rem; cursor: pointer; }
+.wave .rest { fill: var(--quiet); }
+.wave .done { fill: var(--played); }
+.piece .time { flex: none; width: 2.75rem; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.icon-pause { display: none; }
+.playing .icon-play { display: none; }
+.playing .icon-pause { display: inline; }
+
+/* The home page: an introduction and one entry per work. */
+.head .intro { margin: 1.5rem 0 0; font-size: 1.375rem; line-height: 1.45; text-wrap: pretty; }   /* as wide as the title; no lone last word */
+
+/* The title appears a few letters at a time (site/home.js adds the spans). */
+.type-in .letter { opacity: 0; transition: opacity 0.35s; }
+.type-in .letter.on { opacity: 1; }
+
+/* The score excerpt: faint staves, notes in full ink. */
+.excerpt { margin: 0 0 1.75rem; }
+.stave svg { display: block; width: 100%; height: auto; overflow: visible; }
+.stave { position: relative; }
+
+/* The label above the stave. Before it, a round play button that starts the notes
+   and the music. It looks like the play buttons of the examples and stands in the
+   same column, so the label lines up with their names. */
+.excerpt .label { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 0.5rem; padding-left: 1.75rem; }
+.excerpt .label figcaption { flex: 1 1 auto; margin: 0; }
+.excerpt-play {
+  flex: none; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid currentColor; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; color: var(--ink); cursor: pointer;
+}
+.excerpt-play:hover { background: rgba(42, 33, 24, 0.08); }
+.excerpt-play[hidden] { display: none; }
+.excerpt .definition-scale { color: var(--ink); }
+.excerpt .staff > path, .excerpt .barLine, .excerpt .grpSym { opacity: 0.22; }   /* staff lines, bar lines, brace */
+.excerpt .ledgerLines { opacity: 0.4; }
+.excerpt .clef, .excerpt .keySig, .excerpt .meterSig { opacity: 0.5; }
+.excerpt .ending, .excerpt .mNum { display: none; }                            /* no "1." bracket or bar numbers here */
+.excerpt .waiting { opacity: 0; }
+.excerpt .note, .excerpt .rest, .excerpt .slur, .excerpt .tie, .excerpt .beam > polygon, .excerpt .ledgerLines > path { transition: opacity 0.25s; }
+.excerpt figcaption { margin-bottom: 0.375rem; font-size: 1.25rem; font-style: italic; line-height: 1.5; text-wrap: pretty; }   /* a label above the stave */
+
+/* The captions that tell the story, one above each example. */
+.story { margin: 0 0 1.25rem; font-size: 1.25rem; font-style: italic; line-height: 1.5; text-wrap: pretty; }
+
+/* A slur is drawn from left to right while the notes under it appear
+   (site/home.js sets how long that takes). */
+.excerpt .slur { clip-path: inset(-30% -2% -30% -2%); }
+.excerpt .slur.waiting { opacity: 1; clip-path: inset(-30% 102% -30% -2%); }
+
+/* The checking examples: three small pairs, the old print above and ours below. */
+.checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0 0 2.5rem; }
+.check { margin: 0; padding: 0.875rem; border-radius: 0.875rem; background: rgba(246, 240, 226, 0.45); }
+.check img { display: block; width: 100%; height: auto; }
+.check a { display: block; }                                   /* each picture opens the score it came from */
+.check a:first-child img { border-radius: 0.375rem; margin-bottom: 0.5rem; }
+.check figcaption { margin-top: 0.625rem; font-size: 1.0625rem; font-style: italic; line-height: 1.35; }
+
+/* One recording on the home page: a single row, with two round black buttons
+   on the right: download the MP3, and open the score. */
+.example { margin-bottom: 2.5rem; }
+.example .title { width: 13.5rem; }
+.piece .round + .round { margin-left: -0.625rem; }      /* the two buttons sit close together */
+.round {
+  flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(42, 33, 24, 0.45); color: #f3ecdc;      /* see-through dark */
+}
+.round:hover { background: rgba(42, 33, 24, 0.8); color: #f3ecdc; }
+
+.works { list-style: none; margin: 0; padding: 0; }
+.works li + li { margin-top: 1rem; }
+.work {
+  display: block; padding: 1.5rem 1.75rem 1.375rem; text-decoration: none;
+  background: rgba(246, 240, 226, 0.94); border: 1px solid var(--edge);
+}
+.work:hover { border-color: var(--played); }
+.work span { display: block; }
+.work-title { font: italic 500 clamp(2rem, 6vw, 2.75rem)/1.05 var(--display); }
+.work-tune { margin-top: 0.375rem; font: 500 1.5rem/1.2 var(--display); }
+.work-facts { margin-top: 0.875rem; font-size: 1.0625rem; }
+
+.foot { margin: 1.625rem 0 0; font-size: 1.0625rem; }
+
+/* A titled list under the set: other pianists' recordings. */
+.section { margin: 2.5rem 0 0.75rem; font: italic 500 1.625rem/1.2 var(--display); }
+.other .title { width: 13.5rem; }
+
+/* Credits at the foot of the variations page. */
+.credits { margin: 2.5rem 0 0; font-size: 1.0625rem; line-height: 1.5; }
+.credits h2 { margin: 0 0 0.5rem; font: italic 500 1.625rem/1.2 var(--display); }
+.credits ul { margin: 0; padding: 0; list-style: none; }
+.credits li { margin: 0 0 0.375rem; text-wrap: pretty; }
+.status { min-height: 1.5em; margin: 0.75rem 0 0; color: var(--played); }
+
+/* Phones: smaller names, tighter sides. */
+@media (max-width: 40rem) {
+  .page { padding: 1.25rem 1rem 3rem; }
+  .head { padding: 2.25rem 0 1.75rem; }
+  .pieces { padding: 0.25rem 0.875rem 0.375rem; }
+  .excerpt .label { gap: 0.75rem; padding-left: 0.875rem; }
+  .piece, .piece button { gap: 0.75rem; }
+  .piece .title { width: 7.75rem; font-size: 1.375rem; }
+  .head .composer { font-size: 0.875rem; letter-spacing: 0.1em; }
+  .wave { flex-basis: 4rem; }
+  .checks { grid-template-columns: 1fr; }
+  /* On a phone the row takes two lines: name, length and buttons, then the waveform. */
+  .piece { flex-wrap: wrap; row-gap: 0; padding-bottom: 0.75rem; }
+  .piece button { flex: 1 1 auto; }
+  .piece .title { width: auto; }
+  .piece .wave { order: 5; flex-basis: 100%; }
+  .piece .note { padding-left: 0; margin: 0.5rem 0 0.25rem; }
+}
