@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -26,10 +27,10 @@ const usage = `mozart plays piano music from a MusicXML file, shaped by a settin
                                   If piece.json is beside it, that settings file shapes the playing;
                                   if not, it is played plainly
   mozart play piece.musicxml --settings other.json
-  mozart play thema               one of the built-in pieces (Mozart, K. 265) as published
+  mozart play thema               one of this repository's pieces (Mozart, K. 265), with its settings
   mozart play var5 --tempo 0.9    ... a tenth slower
-  mozart play all                 every built-in piece
-  mozart list                     the built-in pieces
+  mozart play all                 all thirteen
+  mozart list                     this repository's pieces
   mozart render file.mid          turn any MIDI file into an MP3 with the same piano and hall
   mozart soundfont                fetch the piano sound (32 MB, once)
 
@@ -46,7 +47,7 @@ Options for play and render:
   --out FILE         the MP3 to write (default: music/k265/out/<name>.mp3)
   --overwrite        replace files that exist (without it, mozart stops)
 
-The built-in pieces are thema, var1 ... var12. Beside each MP3, play writes the MIDI
+This repository's pieces are thema, var1 ... var12. Beside each MP3, play writes the MIDI
 and the settings it used (name.played.json); copy that file, edit it, and play it with
 --settings, or save it as piece.json beside piece.musicxml.
 Inside the mozart repository the files go to music/k265/out/; elsewhere, to the folder
@@ -148,7 +149,7 @@ func runCommand(args []string) error {
 		}
 		names := o.words[1:]
 		if len(names) == 1 && names[0] == "all" {
-			names = pieceOrder
+			names = k265
 		}
 		if len(names) > 1 && (o.named["out"] != "" || o.named["settings"] != "") {
 			return errors.New("--out and --settings are for one piece at a time")
@@ -195,15 +196,36 @@ func repoRootFrom(programToo bool) (string, error) {
 	return "", errors.New("can't find the repository (the folder with music/k265 in it); run mozart from inside it")
 }
 
-func list() error {
-	pieces, err := loadPieces()
-	if err != nil {
-		return err
+// k265 names the pieces of Mozart's K. 265 kept in this repository, in order. Each
+// can be played by its short name: "thema" stands for music/k265/xml/k265_thema.musicxml
+// with the settings music/k265/midi/settings/k265_thema.json.
+var k265 = []string{"thema", "var1", "var2", "var3", "var4", "var5", "var6", "var7", "var8", "var9", "var10", "var11", "var12"}
+
+// k265Files gives the score and settings files of one of those pieces.
+func k265Files(name string) (score, settings string, err error) {
+	if !slices.Contains(k265, name) {
+		return "", "", fmt.Errorf("%q is not a MusicXML file (its name should end .musicxml, .xml or .mxl), nor one of this repository's pieces (thema, var1 ... var12)", name)
 	}
-	for _, name := range pieceOrder {
-		p := pieces[name]
+	root, err := repoRoot()
+	if err != nil {
+		return "", "", err
+	}
+	dir := filepath.Join(root, "music", "k265")
+	return filepath.Join(dir, "xml", "k265_"+name+".musicxml"), filepath.Join(dir, "midi", "settings", "k265_"+name+".json"), nil
+}
+
+func list() error {
+	for _, name := range k265 {
+		score, _, err := k265Files(name)
+		if err != nil {
+			return err
+		}
+		p, err := readMusicXML(score)
+		if err != nil {
+			return err
+		}
 		order, _ := playingOrder(p.score, nil)
-		fmt.Printf("  %-6s  %-14s  %s time, %d bars written, %d played\n", name, p.Title, p.Time, len(p.score), len(order))
+		fmt.Printf("  %-6s  %-24s  %s time, %d bars written, %d played\n", name, p.Title, p.Time, len(p.score), len(order))
 	}
 	return nil
 }
@@ -349,32 +371,26 @@ func loadPlayer(path string) (map[string]any, error) {
 }
 
 func play(name string, o options) error {
-	var piece *Piece
 	settingsPath := o.named["settings"]
+	score := name
 	if isScoreFile(name) {
-		var err error
-		if piece, err = readMusicXML(name); err != nil {
-			return err
-		}
 		beside := strings.TrimSuffix(name, filepath.Ext(name)) + ".json"
 		if _, err := os.Stat(beside); settingsPath == "" && err == nil {
 			settingsPath = beside
 		}
-	} else {
-		pieces, err := loadPieces()
-		if err != nil {
+	} else { // one of this repository's pieces, by its short name
+		var own string
+		var err error
+		if score, own, err = k265Files(name); err != nil {
 			return err
 		}
-		if piece = pieces[name]; piece == nil {
-			return fmt.Errorf("there is no built-in piece called %q (they are thema, var1 ... var12); to play a file, give its name ending .musicxml", name)
-		}
 		if settingsPath == "" {
-			root, err := repoRoot()
-			if err != nil {
-				return err
-			}
-			settingsPath = filepath.Join(root, "music", "k265", "midi", "settings", "k265_"+name+".json")
+			settingsPath = own
 		}
+	}
+	piece, err := readMusicXML(score)
+	if err != nil {
+		return err
 	}
 	raw := plainSettings()
 	if settingsPath != "" {
@@ -405,6 +421,18 @@ func play(name string, o options) error {
 	}
 	raw["style"] = style
 
+	// A shape changes the player's rules for this piece (rules_override), and is
+	// turned into bar-by-bar values, unless the settings already hold those.
+	shape, err := readShape(raw)
+	if err != nil {
+		return err
+	}
+	if shape != nil {
+		for key, v := range shape.RulesOverride {
+			style[key] = v
+		}
+	}
+
 	// The player's rules become the moment of every beat and the loudness of every
 	// bar, unless the piece's settings already give them.
 	if s, err := settingsFrom(raw); err != nil {
@@ -421,6 +449,20 @@ func play(name string, o options) error {
 		if s.BarVel == nil {
 			raw["bar_vel"] = toAny(vel)
 			style["loudness"] = true
+		}
+	}
+
+	if _, given := raw["rh_bar_vel"]; shape != nil && !given && raw["lh_bar_vel"] == nil {
+		s, err := settingsFrom(raw)
+		if err != nil {
+			return fmt.Errorf("reading the settings: %w", err)
+		}
+		values, err := expandShape(piece, s, shape)
+		if err != nil {
+			return err
+		}
+		for key, v := range values {
+			raw[key] = v
 		}
 	}
 

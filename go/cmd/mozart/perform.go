@@ -58,6 +58,7 @@ type Style struct {
 	TimingJitter  *float64 `json:"timing_jitter"`  // random unevenness of each note's start, in seconds (0.007)
 	VelJitter     *float64 `json:"vel_jitter"`     // random unevenness of loudness (3)
 	MelodyLead    *float64 `json:"melody_lead"`    // the right hand this much ahead of the left, in seconds (0.008)
+	Ornaments     string   `json:"ornaments"`      // "none": play mordents and turns as plain notes
 	Reverb        string   `json:"reverb"`         // the room, when the settings file names none
 	ScoreStaccato *bool    `json:"score_staccato"` // false: pass over the staccato dots written in the score
 }
@@ -195,6 +196,16 @@ var markLoudness = map[string]float64{"pp": -10, "p": 0, "mp": 4, "mf": 7, "f": 
 
 var cMajor = map[int]bool{0: true, 2: true, 4: true, 5: true, 7: true, 9: true, 11: true}
 
+// lowerNeighbour is the next note down in the scale of the key signature.
+func lowerNeighbour(pitch, fifths int) int {
+	shift := ((7*fifths)%12 + 12) % 12
+	for p := pitch - 1; ; p-- {
+		if cMajor[((p-shift)%12+12)%12] {
+			return p
+		}
+	}
+}
+
 // upperNeighbour is the note a trill alternates with: the next note up in the scale
 // of the key signature (fifths: the number of sharps, or minus the number of flats).
 func upperNeighbour(pitch, fifths int) int {
@@ -233,9 +244,32 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 	if bpm == 0 {
 		bpm = 100
 	}
-	beatsPerBar := piece.beatsPerBar()
+	beatsPerBar := piece.beatsPerBar() // of a full bar at the start
 	bars := len(order)
-	totalBeats := float64(bars) * beatsPerBar
+	starts := barStarts(piece, order) // where each played bar starts, and the end
+	totalBeats := starts[bars]
+	barOf := func(beat float64) int { // the played bar a moment falls in
+		if beat >= totalBeats {
+			return bars + int(math.Floor((beat-totalBeats)/beatsPerBar))
+		}
+		bar := sort.SearchFloat64s(starts, beat) // the first bar starting at or after it
+		if bar >= len(starts) || starts[bar] > beat {
+			bar--
+		}
+		return max(bar, 0)
+	}
+	barStart := func(bar int) float64 {
+		if bar <= bars {
+			return starts[bar]
+		}
+		return totalBeats + float64(bar-bars)*beatsPerBar
+	}
+	barLength := func(bar int) float64 {
+		if bar < bars {
+			return starts[bar+1] - starts[bar]
+		}
+		return beatsPerBar
+	}
 	phraseBars := float64(s.Style.phraseBars())
 	st := s.Style
 
@@ -243,7 +277,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 	if s.Style.Echo != nil {
 		echo = *s.Style.Echo
 	}
-	gentleStart := (piece.GentleStart || s.GentleStart) && !s.Style.Timing
+	gentleStart := s.GentleStart && !s.Style.Timing
 	staccatoArt, lastBarArt, floor := 0.5, 1.6, 26.0
 	if s.StaccatoArt != nil {
 		staccatoArt = *s.StaccatoArt
@@ -302,8 +336,8 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 	} else { // no beat times given: a steady tempo with a little give at the phrase ends
 		base := 60.0 / bpm
 		beatLength := func(b float64) float64 {
-			bar := math.Floor(b / beatsPerBar)
-			pos := math.Mod(bar, phraseBars) + math.Mod(b, beatsPerBar)/beatsPerBar
+			bar := barOf(b)
+			pos := math.Mod(float64(bar), phraseBars) + (b-barStart(bar))/barLength(bar)
 			f := 1.0 / (1.0 + 0.03*math.Sin(math.Pi*pos/phraseBars))
 			if pos > phraseBars-1.5 {
 				f *= 1.0 + 0.10*(pos-(phraseBars-1.5))/1.5
@@ -313,6 +347,9 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			}
 			if b > totalBeats-3 {
 				f *= 1.0 + 0.35*(b-(totalBeats-3))/3
+			}
+			if bar < bars {
+				f /= piece.tempoScale(order[bar]) // a tempo mark in the score
 			}
 			return base * f
 		}
@@ -392,7 +429,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 		}
 		for i, n := range notes {
 			beat := n.Beat
-			bar := int(math.Floor(beat / beatsPerBar))
+			bar := barOf(beat)
 			if n.Grace { // just before the beat; a group is played one after another
 				group := graces[key(beat)]
 				k := 0
@@ -416,7 +453,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			}
 			length := n.Length
 			pos := math.Mod(float64(bar), phraseBars) / phraseBars
-			onBeat := math.Mod(beat, beatsPerBar) == 0
+			onBeat := beat == barStart(bar) // the first beat of the bar
 			var vel float64
 			if melody { // the phrase rises and falls; it starts soft
 				vel = value(st.MelodyVel, 60) + item(st.PhraseSwell, 0, 12)*math.Sin(math.Pi*pos)
@@ -458,7 +495,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 				vel += handVel[bar]
 			}
 			if offsets, ok := sixteenths[hand][bar]; ok && math.Abs(length-0.25) < 1e-6 {
-				position := int(math.Round((beat - float64(bar)*beatsPerBar) * 4))
+				position := int(math.Round((beat - barStart(bar)) * 4))
 				if position >= 0 && position < len(offsets) {
 					vel += offsets[position]
 				}
@@ -497,7 +534,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 			}
 			off := timeOf(beat + length*share)
 			next := beat + length
-			if following := graces[key(next)]; len(following) > 0 && inBars(s.EvenGraceBars, int(math.Floor(next/beatsPerBar))) {
+			if following := graces[key(next)]; len(following) > 0 && inBars(s.EvenGraceBars, barOf(next)) {
 				off = math.Max(on+0.01, math.Min(off, timeOf(next)-float64(len(following))*graceLength))
 			}
 
@@ -508,7 +545,7 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 				second := inSecondPass(bar)
 				trill = (s.Style.Trills == "repeat" && second) || (s.Style.Trills == "first" && !second)
 			}
-			if melody && extraTrill[[2]float64{float64(bar), key(beat - float64(bar)*beatsPerBar)}] {
+			if melody && extraTrill[[2]float64{float64(bar), key(beat - barStart(bar))}] {
 				trill = true
 			}
 			if trill && len(n.Pitches) == 1 {
@@ -530,6 +567,29 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 					softer := 0.0
 					if j > 0 {
 						softer = luck.between(3, 8)
+					}
+					down(t, pitch, clampVelocity(vel-softer+luck.gauss(2), floor))
+					up(t+d*0.92, pitch)
+					t += d
+				}
+				continue
+			}
+			if n.Ornament != "" && len(n.Pitches) == 1 && st.Ornaments != "none" {
+				// a mordent or a turn: quick notes at the start, then the note itself held
+				main := n.Pitches[0]
+				above, below := upperNeighbour(main, piece.Fifths), lowerNeighbour(main, piece.Fifths)
+				figure := map[string][]int{"mordent": {main, below}, "inverted-mordent": {main, above},
+					"turn": {above, main, below}, "inverted-turn": {below, main, above}}[n.Ornament]
+				quick := math.Min(0.07, (off-on)/float64(len(figure)+1))
+				t := on
+				for j, pitch := range append(figure, main) {
+					d := quick
+					if j == len(figure) {
+						d = math.Max(quick, off-t)
+					}
+					softer := 0.0
+					if j > 0 {
+						softer = 4
 					}
 					down(t, pitch, clampVelocity(vel-softer+luck.gauss(2), floor))
 					up(t+d*0.92, pitch)
@@ -562,11 +622,11 @@ func perform(piece *Piece, s *Settings, plain bool) ([]Event, error) {
 
 	// ---- the pedal ----
 	for _, bar := range s.PedalBars {
-		lift := beatsPerBar - 0.20
+		lift := barLength(bar) - 0.20
 		if inBars(s.LegatoPedalBars, bar) && inBars(s.PedalBars, bar+1) {
-			lift = beatsPerBar + 0.02 // held over the barline, changed just after the next downbeat
+			lift = barLength(bar) + 0.02 // held over the barline, changed just after the next downbeat
 		}
-		start := float64(bar) * beatsPerBar
+		start := barStart(bar)
 		events = append(events,
 			Event{Time: timeOf(start + 0.07), Pedal: true, Velocity: 127},
 			Event{Time: timeOf(start + lift), Pedal: true, Velocity: 0})

@@ -10,19 +10,12 @@ import (
 // the beat times and bar loudness stored beside them, wherever those were made by the
 // rules alone (some pieces were retimed by hand or from a recording afterwards).
 func TestPlanMatchesThePublishedSettings(t *testing.T) {
-	pieces, err := loadPieces()
-	if err != nil {
-		t.Fatal(err)
-	}
 	matched := 0 // on 20 Dec 2026: the Thema and Variations I and II; the others were retimed afterwards
-	for _, name := range pieceOrder {
-		s, _, err := loadSettings(filepath.Join("..", "..", "..", "music", "k265", "midi", "settings", "k265_"+name+".json"))
-		if err != nil {
-			t.Fatal(err)
-		}
+	for _, name := range k265 {
+		piece, s := testPiece(t, name)
 		wantTimes, wantVel := s.BeatTimes, s.BarVel
 		s.BeatTimes, s.BarVel = nil, nil // the stored tempo stays: some pieces were given their own
-		times, vel, bpm, err := plan(pieces[name], s)
+		times, vel, bpm, err := plan(piece, s)
 		if err != nil {
 			t.Fatal(err)
 		}

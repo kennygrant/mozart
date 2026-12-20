@@ -1,48 +1,37 @@
 package main
 
-// The notes of K. 265 and how they are read.
-//
-// notes.json holds every piece as bars of text, one string per hand:
-//
-//	pitch/dur[mods]   pitch = C5, F#4, Bb3, a chord C4+E4, a rest r (or x, a hidden rest)
-//	dur  = 1 2 4 8 16 32 64, optional '.' (dotted), optional 't' (triplet): 8. 16 8t
-//	mods = '~' trill, '_' tied to the next note, '^' fermata, 'g' grace note
-//	!p !f !fp         a dynamic mark at that point;  " | " separates two voices in a bar
-//
-// Bar flags: "rs" repeat start, "re" repeat end, "e1" first ending, "e2" second ending.
-// The file is a copy of the notes in scripts/k265/k265_data.py.
+// The notes of a piece as written, and how they are written out for playing:
+// repeats and jumps followed, tied notes joined.
 
 import (
-	_ "embed"
-	"encoding/json"
 	"fmt"
 	"sort"
-	"strings"
 )
 
-//go:embed notes.json
-var notesJSON []byte
-
-// Bar is one written bar: the text of each hand, and its flags.
-type Bar struct {
-	RH    string   `json:"rh"`
-	LH    string   `json:"lh"`
-	Flags []string `json:"flags"`
+// Piece is a piece of music as written, read from a MusicXML file (musicxml.go).
+type Piece struct {
+	Name   string // the file's name without its ending
+	Title  string
+	BPM    float64 // quarter notes a minute, if the score has a tempo mark (else 0)
+	Time   string  // the time signature at the start, such as "2/4"
+	Fifths int     // key signature: sharps (+) or flats (-); used for the note above in a trill
+	score  []scoreBar
+	tempos map[int]float64 // tempo marks: written bar (from 0) -> quarter notes a minute
 }
 
-// Piece is a piece of music as written: one of the built-in ones, or one read from a MusicXML file.
-type Piece struct {
-	Name        string  `json:"name"`
-	Title       string  `json:"title"`
-	BPM         float64 `json:"bpm"`
-	Time        string  `json:"time"`
-	BeatsPerBar int     `json:"beats_per_bar"`
-	Tonic       string  `json:"tonic"`
-	GentleStart bool    `json:"gentle_start"`
-	Bars        []Bar   `json:"bars"`
-
-	Fifths int        // key signature: sharps (+) or flats (-); used for the note above in a trill
-	score  []scoreBar // the bars, read from the text above or from a MusicXML file
+// tempoScale is how much faster a written bar is than the start, from the tempo marks
+// in the score (1 when there are none).
+func (p *Piece) tempoScale(bar int) float64 {
+	if len(p.tempos) == 0 || p.BPM <= 0 {
+		return 1
+	}
+	tempo := p.BPM
+	for b := 0; b <= bar; b++ {
+		if v, ok := p.tempos[b]; ok {
+			tempo = v
+		}
+	}
+	return tempo / p.BPM
 }
 
 // beatsPerBar is the length of a full bar in quarter notes: 2 in 2/4, 3 in 3/4 and in 6/8.
@@ -54,22 +43,6 @@ func (p *Piece) beatsPerBar() float64 {
 	return beats * 4 / unit
 }
 
-// pieceOrder is the order of the set.
-var pieceOrder = []string{"thema", "var1", "var2", "var3", "var4", "var5", "var6", "var7", "var8", "var9", "var10", "var11", "var12"}
-
-func loadPieces() (map[string]*Piece, error) {
-	pieces := map[string]*Piece{}
-	if err := json.Unmarshal(notesJSON, &pieces); err != nil {
-		return nil, fmt.Errorf("reading the notes: %w", err)
-	}
-	for _, p := range pieces {
-		if err := p.readBars(); err != nil {
-			return nil, err
-		}
-	}
-	return pieces, nil
-}
-
 // Note is one note or chord as it will be played: where it starts (in quarter notes
 // from the start of the piece, repeats written out), how long it is written, its pitches.
 type Note struct {
@@ -79,6 +52,7 @@ type Note struct {
 	Grace    bool
 	Trill    bool
 	Staccato bool
+	Ornament string // "mordent", "inverted-mordent", "turn" or "inverted-turn"
 
 	// used while reading
 	at, ticks   int   // place and length in ticks, so that sums are exact
@@ -102,7 +76,10 @@ type handBar struct {
 	length int
 }
 
-// scoreBar is one written bar, both hands (0 = right, 1 = left), with its flags.
+// scoreBar is one written bar, both hands (0 = right, 1 = left), with its flags:
+// "rs" repeat start, "re" repeat end, "e1" first ending, "e2" second ending,
+// "pickup" an upbeat bar, and the jumps "dacapo", "dalsegno", "segno", "tocoda",
+// "coda", "fine".
 type scoreBar struct {
 	hands [2]handBar
 	flags []string
@@ -124,117 +101,17 @@ const ticksPerBeat = 26880
 
 var semitone = map[byte]int{'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 
-// midiPitch turns "F#4" or "Bb3" into a MIDI number (C4 = 60).
-func midiPitch(name string) (int, error) {
-	if len(name) < 2 {
-		return 0, fmt.Errorf("bad pitch %q", name)
-	}
-	step, ok := semitone[name[0]]
-	octave := int(name[len(name)-1] - '0')
-	if !ok || octave < 0 || octave > 9 {
-		return 0, fmt.Errorf("bad pitch %q", name)
-	}
-	for _, c := range name[1 : len(name)-1] {
-		switch c {
-		case '#':
-			step++
-		case 'b', '-':
-			step--
-		default:
-			return 0, fmt.Errorf("bad pitch %q", name)
-		}
-	}
-	return 12*(octave+1) + step, nil
-}
-
-var baseTicks = map[string]int{"1": 4 * ticksPerBeat, "2": 2 * ticksPerBeat, "4": ticksPerBeat, "8": ticksPerBeat / 2,
-	"16": ticksPerBeat / 4, "32": ticksPerBeat / 8, "64": ticksPerBeat / 16}
-
-// noteTicks turns "8.", "16" or "8t" into a length in ticks.
-func noteTicks(s string) (int, error) {
-	triplet := strings.HasSuffix(s, "t")
-	s = strings.TrimSuffix(s, "t")
-	dots := strings.Count(s, ".")
-	length, ok := baseTicks[strings.ReplaceAll(s, ".", "")]
-	if !ok {
-		return 0, fmt.Errorf("bad note length %q", s)
-	}
-	add := length
-	for i := 0; i < dots; i++ {
-		add /= 2
-		length += add
-	}
-	if triplet {
-		length = length * 2 / 3
-	}
-	return length, nil
-}
-
-// readVoice reads one voice of one bar of the built-in notes. It returns the notes
-// and the marks with their place inside the bar, and the length of the voice (in ticks).
-func readVoice(text string) (notes []Note, marks []Mark, length int, err error) {
+// barStarts gives, for a playing order, where each played bar starts (in quarter
+// notes from the start), and one more: the end. Bars need not be the same length: an
+// upbeat is shorter, and the time signature may change.
+func barStarts(piece *Piece, order []int) []float64 {
+	starts := make([]float64, 0, len(order)+1)
 	at := 0
-	for _, token := range strings.Fields(text) {
-		if strings.HasPrefix(token, "!") {
-			marks = append(marks, Mark{at: at, Name: token[1:]})
-			continue
-		}
-		pitch, dur, found := strings.Cut(token, "/")
-		if !found {
-			return nil, nil, 0, fmt.Errorf("bad note %q", token)
-		}
-		mods := ""
-		for len(dur) > 0 && strings.ContainsRune("~_^g", rune(dur[len(dur)-1])) {
-			mods += dur[len(dur)-1:]
-			dur = dur[:len(dur)-1]
-		}
-		written, err := noteTicks(dur)
-		if err != nil {
-			return nil, nil, 0, err
-		}
-		grace := strings.Contains(mods, "g")
-		if grace {
-			written = 0
-		}
-		if pitch != "r" && pitch != "x" { // rests only take up time
-			n := Note{at: at, ticks: written, Grace: grace,
-				Trill: strings.Contains(mods, "~"), tied: strings.Contains(mods, "_")}
-			for _, name := range strings.Split(pitch, "+") {
-				p, err := midiPitch(name)
-				if err != nil {
-					return nil, nil, 0, err
-				}
-				n.Pitches = append(n.Pitches, p)
-			}
-			sort.Ints(n.Pitches)
-			notes = append(notes, n)
-		}
-		at += written
+	for _, index := range order {
+		starts = append(starts, float64(at)/ticksPerBeat)
+		at += piece.score[index].hands[0].length
 	}
-	return notes, marks, at, nil
-}
-
-// readBars turns the built-in notes of a piece (text) into bars.
-func (p *Piece) readBars() error {
-	if p.score != nil {
-		return nil
-	}
-	for index, bar := range p.Bars {
-		sb := scoreBar{flags: bar.Flags}
-		for h, text := range []string{bar.RH, bar.LH} {
-			for _, voice := range strings.Split(text, "|") {
-				ns, ms, length, err := readVoice(voice)
-				if err != nil {
-					return fmt.Errorf("%s, bar %d: %w", p.Title, index+1, err)
-				}
-				sb.hands[h].voices = append(sb.hands[h].voices, ns)
-				sb.hands[h].marks = append(sb.hands[h].marks, ms...)
-				sb.hands[h].length = max(sb.hands[h].length, length)
-			}
-		}
-		p.score = append(p.score, sb)
-	}
-	return nil
+	return append(starts, float64(at)/ticksPerBeat)
 }
 
 // readHand writes out one hand of a piece in playing order (a list of bar numbers):
@@ -275,8 +152,8 @@ func readHand(piece *Piece, order []int, right bool) ([]Note, []Mark, error) {
 // the two (or more). It works pitch by pitch, so a tie may lead into one note of a
 // chord, or out of one. The tied-to note is the next note of that pitch that starts
 // exactly where the tied note ends, in the same voice if there is one, else in another
-// voice of that hand. For the built-in notes it does what join_ties in
-// scripts/k265/k265_build.py does; change the two together.
+// voice of that hand. For K. 265 it gives what join_ties in scripts/k265/k265_build.py
+// gives; change the two together.
 //
 // It returns the notes with the ties joined. A chord whose notes end up with
 // different lengths comes back as separate notes.
@@ -399,10 +276,66 @@ func contains(list []int, x int) bool {
 	return false
 }
 
-// playingOrder writes out the repeats: the bar numbers in the order they are played,
-// and the played bars (counted from 1, first and last) of every second pass.
+// playingOrder writes out the repeats and jumps: the bar numbers in the order they are
+// played, and the played bars (counted from 1, first and last) of every second pass.
 // take says which repeats are played; nil means all of them.
+//
+// A da capo or dal segno is followed after the bar it stands in (played for the last
+// time): back to the start or to the segno, then on without repeats to the Fine, or to
+// the "to coda" mark and from there to the coda.
 func playingOrder(bars []scoreBar, take []bool) (order []int, secondPasses [][2]int) {
+	order, secondPasses = repeatsOrder(bars, take)
+	jump := -1 // the place in order of the last playing of the bar with the D.C. or D.S.
+	for p, index := range order {
+		if bars[index].has("dacapo") || bars[index].has("dalsegno") {
+			if jump < 0 || order[jump] == index {
+				jump = p
+			}
+		}
+	}
+	if jump < 0 {
+		return order, secondPasses
+	}
+	order = order[:jump+1]
+	for i := len(secondPasses) - 1; i >= 0; i-- { // second passes cut off by the jump
+		if secondPasses[i][0] > len(order) {
+			secondPasses = secondPasses[:i]
+		} else if secondPasses[i][1] > len(order) {
+			secondPasses[i][1] = len(order)
+		}
+	}
+	straight, _ := repeatsOrder(bars, make([]bool, len(sections(bars)))) // no repeats the second time
+	find := func(flag string) int {
+		for p, index := range straight {
+			if bars[index].has(flag) {
+				return p
+			}
+		}
+		return -1
+	}
+	from := 0
+	if bars[order[jump]].has("dalsegno") {
+		if from = find("segno"); from < 0 {
+			from = 0
+		}
+	}
+	for p := from; p < len(straight); p++ {
+		order = append(order, straight[p])
+		bar := bars[straight[p]]
+		if bar.has("fine") {
+			break
+		}
+		if bar.has("tocoda") {
+			if coda := find("coda"); coda > p {
+				p = coda - 1
+			}
+		}
+	}
+	return order, secondPasses
+}
+
+// repeatsOrder writes out the repeats and first and second endings.
+func repeatsOrder(bars []scoreBar, take []bool) (order []int, secondPasses [][2]int) {
 	secs := sections(bars)
 	k := 0
 	for i := 0; i < len(bars); {

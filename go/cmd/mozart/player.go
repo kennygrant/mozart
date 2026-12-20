@@ -6,7 +6,6 @@ package main
 // bar's place in its phrase (bar 7 of 8) as well as by its number in the piece.
 
 import (
-	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -42,6 +41,9 @@ func barNumbers(bars []scoreBar) []int {
 		if i > last {
 			break
 		}
+		if bars[i].has("pickup") { // an upbeat is not counted
+			continue
+		}
 		if first, ok := shares[i]; ok {
 			if first >= 0 {
 				numbers[i] = numbers[first]
@@ -67,10 +69,7 @@ func plan(piece *Piece, s *Settings) (beatTimes, barVel []float64, bpm float64, 
 	order, _ := playingOrder(piece.score, s.PlayRepeats)
 	numbers := barNumbers(piece.score)
 	bars := len(order)
-	beats := int(math.Round(piece.beatsPerBar()))
-	if beats < 1 || math.Abs(piece.beatsPerBar()-float64(beats)) > 1e-9 {
-		return nil, nil, 0, fmt.Errorf("%s: a bar of %s is not a whole number of quarter notes; the timing rules can't yet be used", piece.Title, piece.Time)
-	}
+	starts := barStarts(piece, order)
 	phrase := st.phraseBars()
 
 	bpm = s.TempoBPM // a settings file's tempo is final
@@ -94,8 +93,12 @@ func plan(piece *Piece, s *Settings) (beatTimes, barVel []float64, bpm float64, 
 		return otherwise
 	}
 
-	beatTimes = []float64{0}
-	for j := 0; j < bars-1; j++ { // every played bar but the last
+	// The moment of every quarter note, one after another. Each quarter takes its
+	// length from the bar it starts in; bars need not hold whole quarters (3/8, 9/8,
+	// an upbeat of an eighth).
+	type barRule struct{ place, factor float64 }
+	rules := make([]barRule, bars)
+	for j := 0; j < bars; j++ {
 		number := numbers[order[j]]
 		place := order[j] % phrase // place in the phrase, from 0
 		factor := 1.0
@@ -113,24 +116,41 @@ func plan(piece *Piece, s *Settings) (beatTimes, barVel []float64, bpm float64, 
 		if j == bars-2 {
 			factor = math.Max(factor, or(st.PenultimateBar, 1))
 		}
-		for k := 0; k < beats; k++ {
-			pos := float64(place) + float64(k)/float64(beats)
-			slowing := 1.0
-			if r := st.Ritardando; r != nil && r.Bars > 0 && j >= bars-1-r.Bars {
-				slowing = 1 + (r.To-1)*(float64(j-(bars-1-r.Bars))+float64(k+1)/float64(beats))/float64(r.Bars)
-			}
-			length := base * factor * slowing / (1 + st.MidPhrasePush*math.Sin(math.Pi*pos/float64(phrase)))
-			beatTimes = append(beatTimes, beatTimes[len(beatTimes)-1]+length)
-		}
+		rules[j] = barRule{float64(place), factor}
 	}
-	// the last bar: its inner beats, then its end, held like a fermata
+	lastStart := 0.0
+	if bars > 0 {
+		lastStart = starts[bars-1]
+	}
+	beatTimes = []float64{0}
+	j := 0
+	for q := 0.0; q < lastStart-1e-9; q++ { // every quarter that starts before the last bar
+		for j+1 < bars && starts[j+1] <= q+1e-9 {
+			j++
+		}
+		beats := starts[j+1] - starts[j] // the bar's length in quarters
+		if beats <= 0 {
+			beats = 1
+		}
+		k := q - starts[j] // how far into the bar this quarter starts
+		pos := rules[j].place + k/beats
+		slowing := 1.0
+		if r := st.Ritardando; r != nil && r.Bars > 0 && j >= bars-1-r.Bars {
+			slowing = 1 + (r.To-1)*(float64(j-(bars-1-r.Bars))+(k+1)/beats)/float64(r.Bars)
+		}
+		length := base * rules[j].factor * slowing / (1 + st.MidPhrasePush*math.Sin(math.Pi*pos/float64(phrase))) / piece.tempoScale(order[j])
+		beatTimes = append(beatTimes, beatTimes[len(beatTimes)-1]+length)
+	}
+	// the last bar: its inner quarters, then its end, held like a fermata
 	last := base
 	if n := len(beatTimes); n >= 2 {
 		last = beatTimes[n-1] - beatTimes[n-2]
 	}
-	inner, whole, extra := item(st.FinalStretch, 0, 1), item(st.FinalStretch, 1, float64(beats)), item(st.FinalStretch, 2, 0)
+	remaining := int(math.Ceil(starts[bars] - float64(len(beatTimes)-1) - 1e-9)) // quarters still to place
+	remaining = max(remaining, 1)
+	inner, whole, extra := item(st.FinalStretch, 0, 1), item(st.FinalStretch, 1, float64(remaining)), item(st.FinalStretch, 2, 0)
 	start := beatTimes[len(beatTimes)-1]
-	for k := 0; k < beats-1; k++ {
+	for k := 0; k < remaining-1; k++ {
 		beatTimes = append(beatTimes, start+last*inner*float64(k+1))
 	}
 	beatTimes = append(beatTimes, start+whole*last+extra)

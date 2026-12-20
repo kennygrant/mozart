@@ -4,83 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"testing"
 )
-
-func eventLines(events []Event) []string {
-	lines := make([]string, len(events))
-	for i, e := range events {
-		lines[i] = fmt.Sprintf("%.6f %d %v %d %d", e.Time, e.Kind, e.Pedal, e.Pitch, e.Velocity)
-	}
-	sort.Strings(lines)
-	return lines
-}
-
-// The published MusicXML files must give the same performance as the built-in notes.
-func TestMusicXMLMatchesTheBuiltInNotes(t *testing.T) {
-	pieces, err := loadPieces()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range pieceOrder {
-		k265 := filepath.Join("..", "..", "..", "music", "k265")
-		s, _, err := loadSettings(filepath.Join(k265, "midi", "settings", "k265_"+name+".json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		fromFile, err := readMusicXML(filepath.Join(k265, "xml", "k265_"+name+".musicxml"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		off := false
-		s.ScoreStaccato = &off // the published performances were made from notes without the staccato dots
-		staccato := 0
-		for _, bar := range fromFile.score {
-			for _, hand := range bar.hands {
-				for _, voice := range hand.voices {
-					for _, n := range voice {
-						if n.Staccato {
-							staccato++
-						}
-					}
-				}
-			}
-		}
-		want, err := perform(pieces[name], s, true)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, err := perform(fromFile, s, true)
-		if err != nil {
-			t.Fatal(err)
-		}
-		a, b := eventLines(want), eventLines(got)
-		differ := 0
-		seen := map[string]int{}
-		for _, l := range a {
-			seen[l]++
-		}
-		for _, l := range b {
-			seen[l]--
-		}
-		var examples []string
-		for l, n := range seen {
-			if n != 0 {
-				differ++
-				if len(examples) < 4 {
-					examples = append(examples, fmt.Sprintf("%+d: %s", n, l))
-				}
-			}
-		}
-		sort.Strings(examples)
-		t.Logf("%-6s built-in %4d events, file %4d; differing %3d; bars %d/%d; staccato dots in the file %d %v",
-			name, len(a), len(b), differ, len(pieces[name].score), len(fromFile.score), staccato, examples)
-		if differ != 0 {
-			t.Errorf("%s: the MusicXML file plays differently from the built-in notes", name)
-		}
-	}
-}
 
 // A file of the other usual shape: one part on two staves, with a tempo mark.
 func TestMusicXMLOnePartTwoStaves(t *testing.T) {
