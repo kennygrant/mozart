@@ -1,9 +1,9 @@
 package main
 
 // The player's rules, turned into a plan for one piece: the moment of every beat and
-// the loudness of every bar. This is what scripts/k265/lessons_render.py does (its
-// "plan"), widened from the 24 bars of K. 265 to any piece: rules can be given by a
-// bar's place in its phrase (bar 7 of 8) as well as by its number in the piece.
+// the loudness of every bar. It does what plan() in scripts/k265/play.py does (rules by a
+// bar's place in its phrase, bar 7 of 8, or by its number in the piece), and also allows
+// bars that do not hold whole quarter notes (3/8, 9/8, an upbeat of an eighth).
 
 import (
 	"math"

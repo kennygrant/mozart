@@ -2,7 +2,7 @@ package main
 
 // Shape rules: a piece's settings file can shape it by sections and passes ("the first
 // part, the second time: softer and legato") instead of bar by bar. This is the
-// "passes" format of scripts/k265/lessons_render.py --shape, which the Thema's and
+// "passes" format of the shapes in music/k265/shapes/, which the Thema's and
 // Variation I's published settings were made with; the rules are kept in those files
 // under "shape". Here a rule can also cover the whole piece (no section), and name
 // bars by number with "bars" as well as "form_bars".
@@ -55,7 +55,7 @@ func readShape(raw map[string]any) (*Shape, error) {
 
 // expandShape turns a shape into the bar-by-bar settings the performer uses:
 // rh_bar_vel, lh_bar_vel, staccato_bars, art_bars and trill_bars, and copies its
-// single values. It does what apply_shape in lessons_render.py does.
+// single values. It does what expand_shape in scripts/k265/play.py does.
 func expandShape(piece *Piece, s *Settings, shape *Shape) (map[string]any, error) {
 	order, secondPasses := playingOrder(piece.score, s.PlayRepeats)
 	bars := len(order)

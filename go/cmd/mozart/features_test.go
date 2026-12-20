@@ -125,7 +125,7 @@ func TestScoreFeatures(t *testing.T) {
 	}
 
 	// With the player's rules too: an upbeat and bars of different lengths plan without error.
-	player, err := loadPlayer(filepath.Join("..", "..", "players", "mozart.json"))
+	player, err := loadPlayer(filepath.Join("..", "..", "..", "players", "mozart.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

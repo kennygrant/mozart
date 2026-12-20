@@ -348,7 +348,7 @@ func plainSettings() map[string]any {
 }
 
 // loadPlayer reads a player file: the "style" part of a settings file on its own
-// (scripts/k265/ligoratti_lessons.json is one), or a whole settings file, of which
+// (players/ligoratti.json is one), or a whole settings file, of which
 // the style part is taken. Keys beginning with "_" are notes for the reader.
 func loadPlayer(path string) (map[string]any, error) {
 	data, err := os.ReadFile(path)

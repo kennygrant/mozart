@@ -12,7 +12,9 @@ def perform(score, out_mid, bpm=100, phrase_bars=8, beats_per_bar=2, echo_repeat
             trill_bars=None, last_bar_art=1.6, vel_floor=26, art_bars=None, lh_triplet_swell=None,
             sixteenth_vel=None, separate_repeated_notes=False, art_long_notes=False,
             beat_warp=None, pedal_bars=None, extra_trills=None, fermata_holds=None,
-            even_grace_bars=None, legato_pedal_bars=None):
+            even_grace_bars=None, legato_pedal_bars=None,
+            melody_vel=60, accompaniment_vel=40, phrase_swell=(12, 6), beat_accent=(4, 3, -4), echo_vel=-10,
+            touch=None, timing_jitter=0.007, vel_jitter=3, melody_lead=0.008):
     """echo_repeats: list of (start_bar, end_bar) ranges (1-based, in the *expanded* score) to play softer.
     Style options (all optional; defaults give the original behaviour):
       beat_times   - seconds of every beat (len >= total beats + 1): a tempo map taken from a real performance
@@ -41,7 +43,16 @@ def perform(score, out_mid, bpm=100, phrase_bars=8, beats_per_bar=2, echo_repeat
       extra_trills - [played bar, beat within bar] positions for added right-hand trills
       fermata_holds - [absolute score beat, extra seconds] at written fermatas
       even_grace_bars - played bars where grace notes use the surrounding dynamics and
-                        the preceding note releases before the grace group."""
+                        the preceding note releases before the grace group.
+    The player's touch (a player file can set these; the defaults are the values this performer always had):
+      melody_vel, accompaniment_vel - loudness of the right and left hand before shaping
+      phrase_swell - (right, left): the rise and fall over a phrase
+      beat_accent  - (right on the beat, left on the beat, left off the beat)
+      echo_vel     - a second pass, when echo_repeats is given
+      touch        - {"melody", "accompaniment", "long", "short"}: how long keys are held, as a share of the
+                     written length (0.82, 0.78, 0.92 for half notes and longer, 0.95 for sixteenths and shorter)
+      timing_jitter, vel_jitter - random unevenness of each note's start (seconds) and loudness
+      melody_lead  - the right hand this much ahead of the left (seconds)"""
     random.seed(seed)
     artm = {h: {int(b): a for b, a in (art_bars or {}).get(h, [])} for h in ('rh', 'lh')}
     sixteenth_map = {
@@ -132,14 +143,14 @@ def perform(score, out_mid, bpm=100, phrase_bars=8, beats_per_bar=2, echo_repeat
             pos = (bar % phrase_bars) / phrase_bars
             on_beat = beat % beats_per_bar == 0
             if melody:
-                vel = 60 + 12 * math.sin(math.pi * pos)              # phrase arch, starts soft
-                if on_beat: vel += 4
+                vel = melody_vel + phrase_swell[0] * math.sin(math.pi * pos)      # phrase arch, starts soft
+                if on_beat: vel += beat_accent[0]
             else:                                                     # accompaniment: soft, supportive
-                vel = 40 + 6 * math.sin(math.pi * pos)
-                vel += 3 if on_beat else -4                           # lighter off-beats
+                vel = accompaniment_vel + phrase_swell[1] * math.sin(math.pi * pos)
+                vel += beat_accent[1] if on_beat else beat_accent[2]  # lighter off-beats
             if gentle_start and bar < 2:                              # opening fade-in (p, not hammered)
                 vel *= 0.75 + 0.25 * (beat / (2 * beats_per_bar))
-            if echo_repeats and any(s - 1 <= bar <= e - 1 for s, e in echo_repeats): vel -= 10
+            if echo_repeats and any(s - 1 <= bar <= e - 1 for s, e in echo_repeats): vel += echo_vel
             vel += dyn_at(beat) * (1.0 if melody else 0.7)
             if bar >= nbars - 1: vel -= 4                            # gentle final chord
             if bar_vel is not None and bar < len(bar_vel): vel += bar_vel[bar]
@@ -156,7 +167,9 @@ def perform(score, out_mid, bpm=100, phrase_bars=8, beats_per_bar=2, echo_repeat
                 triplet_note = round(beat * 3) % 3
                 vel += first + (last - first) * triplet_note / 2
             stacc = any(isinstance(a, m.articulations.Staccato) for a in n.articulations)
-            art = 0.5 if stacc else (0.92 if ql >= 2 else (0.95 if ql <= 0.25 else (0.82 if melody else 0.78)))
+            hold = {'melody': 0.82, 'accompaniment': 0.78, 'long': 0.92, 'short': 0.95, **(touch or {})}
+            art = 0.5 if stacc else (hold['long'] if ql >= 2 else (hold['short'] if ql <= 0.25 else
+                                     (hold['melody'] if melody else hold['accompaniment'])))
             if staccato_bars and bar in staccato_bars.get('rh' if melody else 'lh', ()) and 0.5 <= ql < 2 \
                and not any(isinstance(e, m.expressions.Trill) for e in n.expressions):
                 art = min(art, staccato_art)
@@ -164,7 +177,7 @@ def perform(score, out_mid, bpm=100, phrase_bars=8, beats_per_bar=2, echo_repeat
                and not any(isinstance(e, m.expressions.Trill) for e in n.expressions):
                 art = artm['rh' if melody else 'lh'][bar]
             if bar >= nbars - 1: art = last_bar_art                  # let the last note ring
-            on = t_of(beat) + random.gauss(0, 0.007) - (0.008 if melody else 0)
+            on = t_of(beat) + random.gauss(0, timing_jitter) - (melody_lead if melody else 0)
             off = t_of(beat + ql * art)
             next_beat = beat + ql
             next_graces = gr_groups.get((pi, round(next_beat, 6)), ())
@@ -193,7 +206,7 @@ def perform(score, out_mid, bpm=100, phrase_bars=8, beats_per_bar=2, echo_repeat
                     t += d
                 continue
             for p in n.pitches:
-                v = int(max(vel_floor, min(115, vel + random.gauss(0, 3))))
+                v = int(max(vel_floor, min(115, vel + random.gauss(0, vel_jitter))))
                 events.append((max(0, on), 1, p.midi, v))
                 events.append((off, 0, p.midi, 0))
     if separate_repeated_notes:

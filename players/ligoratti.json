@@ -1,5 +1,5 @@
 {
-  "_about": "General performance lessons drawn from comparing our Thema with Stefano Ligoratti's (26 Nov 2026). Not a copy of his performance: simple rules tied to positions in the 24-bar form that every variation shares (form bars 1-8 | 9-24). Applied by lessons_render.py; per-piece results are saved to Music/vN/settings/.",
+  "_about": "General performance lessons drawn from comparing our Thema with Stefano Ligoratti's (26 Nov 2026). Not a copy of his performance: simple rules tied to positions in the 24-bar form that every variation shares (form bars 1-8 | 9-24). A player file: use it with --player players/ligoratti.json (scripts/k265/play.py, or mozart in go/). It names bars of K. 265 by number, so it fits that set; players/mozart.json says the same by place in the phrase.",
 
   "tempo_factor": 1.2,
   "_tempo_factor": "he plays the Thema ~21% faster than our setting (123.8 vs 102.3 measured)",

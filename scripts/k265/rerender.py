@@ -2,7 +2,7 @@
     python3 rerender.py Midi/v6/k265_thema.mid --out Music/v7/k265_thema.mp3 --hall concert
 Presets are in humanize.HALLS ('hall' = the original sound, 'concert', 'concert_big' = the default since v8). Writes the MP3, a copy of the
 MIDI (Midi/v7/) and the settings (Midi/v7/settings/<name>.json: the source's settings plus "reverb" and the source
-MIDI); `replay.py` replays them. Nothing is overwritten."""
+MIDI); `play.py --settings` replays them. Nothing is overwritten."""
 import os, sys, json, argparse, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import humanize

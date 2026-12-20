@@ -48,7 +48,7 @@ func TestShapeMatchesThePublishedSettings(t *testing.T) {
 // From the MusicXML alone, with the lessons file as the player and only the shape as
 // the piece's settings, the plan gives the published beat times and loudness.
 func TestRebuiltFromPlayerAndShape(t *testing.T) {
-	player, err := loadPlayer(filepath.Join("..", "..", "..", "scripts", "k265", "ligoratti_lessons.json"))
+	player, err := loadPlayer(filepath.Join("..", "..", "..", "players", "ligoratti.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

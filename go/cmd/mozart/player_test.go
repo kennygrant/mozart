@@ -44,7 +44,7 @@ func TestPlanMatchesThePublishedSettings(t *testing.T) {
 
 // The Mozart player file reads, and plans a piece from a MusicXML file.
 func TestMozartPlayer(t *testing.T) {
-	player, err := loadPlayer(filepath.Join("..", "..", "players", "mozart.json"))
+	player, err := loadPlayer(filepath.Join("..", "..", "..", "players", "mozart.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

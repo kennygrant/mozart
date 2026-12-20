@@ -1,5 +1,5 @@
 {
-  "_about": "A player for Mozart's keyboard variations. These are the general lessons drawn from comparing our Thema of K. 265 with Stefano Ligoratti's recording (scripts/k265/ligoratti_lessons.json), restated by place in the phrase so that they fit any piece in eight-bar phrases. Use it with: mozart play piece.musicxml --player players/mozart.json. Every key is optional; keys starting with _ are notes.",
+  "_about": "A player for Mozart's keyboard variations. These are the general lessons drawn from comparing our Thema of K. 265 with Stefano Ligoratti's recording (players/ligoratti.json), restated by place in the phrase so that they fit any piece in eight-bar phrases. Use it with: mozart play piece.musicxml --player players/mozart.json (Go), or python3 scripts/k265/play.py var5 --player players/mozart.json (Python, K. 265 only). Every key is optional; keys starting with _ are notes.",
 
   "tempo_factor": 1.2,
   "_tempo_factor": "the piece's own tempo (its tempo mark, or 100) times this; a settings file's tempo_bpm overrides it",

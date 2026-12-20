@@ -1,0 +1,83 @@
+{
+ "_about": "The shaping the published Variation I was made with (the user's requests, 27 Nov 2026 and later), on top of players/ligoratti.json. Play it with: python3 scripts/k265/play.py var1 --player players/ligoratti.json --settings music/k265/shapes/k265_var1.json (or, in go/, bin/mozart play var1 with the same two files). Velocity offsets per played bar; [from, to] ramps run evenly over the bars a rule covers (3.5 velocity is about 1 dB). art = how long keys are held, as a share of the written length (0.5 = distinct staccato, about 1 = legato). Sections: 1 = bars 1-8, 2 = bars 9-24; pass 1 = the first time, 2 = the repeat.",
+ "shape": {
+  "last_bar_art": 1.2,
+  "passes": [
+   {
+    "section": 1,
+    "pass": 1,
+    "art": {
+     "rh": 0.6,
+     "lh": 0.65
+    },
+    "_": "first part, first time: a little staccato"
+   },
+   {
+    "section": 1,
+    "pass": 2,
+    "vel": {
+     "rh": [
+      -6,
+      -6
+     ],
+     "lh": [
+      -5,
+      -5
+     ]
+    },
+    "art": {
+     "rh": 0.73,
+     "lh": 0.78
+    },
+    "_": "First section repeat: softer, with light staccato in both hands."
+   },
+   {
+    "section": 2,
+    "pass": 1,
+    "form_bars": [
+     9,
+     24
+    ],
+    "vel": {
+     "lh": [
+      0,
+      12
+     ]
+    },
+    "_": "second part, first time: the left hand swells gradually in the background (it was too quiet); it stays below the right hand"
+   },
+   {
+    "section": 2,
+    "pass": 1,
+    "form_bars": [
+     21,
+     24
+    ],
+    "art": {
+     "rh": 0.5,
+     "lh": 0.5
+    },
+    "_": "the end of the second part: staccato, the notes quite distinct (half notes keep ringing)"
+   },
+   {
+    "section": 2,
+    "pass": 2,
+    "form_bars": [
+     9,
+     24
+    ],
+    "vel": {
+     "rh": [
+      -4,
+      -4
+     ],
+     "lh": [
+      6,
+      12
+     ]
+    },
+    "_": "second part, repeat: left hand louder (swelling from +6 to +12), right hand a little quieter"
+   }
+  ]
+ }
+}

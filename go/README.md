@@ -24,11 +24,11 @@ if that folder is on your PATH. Either way, run it from anywhere inside the repo
 ## Use
 
 ```bash
-bin/mozart play piece.musicxml --player players/mozart.json    # a MusicXML file, played by the Mozart player
-bin/mozart play piece.musicxml --player players/mozart.json --settings piece.json    # ... with this piece's own settings
+bin/mozart play piece.musicxml --player ../players/mozart.json    # a MusicXML file, played by the Mozart player
+bin/mozart play piece.musicxml --player ../players/mozart.json --settings piece.json    # ... with this piece's own settings
 bin/mozart play piece.musicxml                    # no player and no settings: played plainly
-bin/mozart play ../music/k265/xml/k265_thema.musicxml --player players/mozart.json    # one to try: the Thema from its MusicXML
-bin/mozart play examples/greensleeves/greensleeves.musicxml --player players/mozart.json    # or a piece from outside the repository
+bin/mozart play ../music/k265/xml/k265_thema.musicxml --player ../players/mozart.json    # one to try: the Thema from its MusicXML
+bin/mozart play examples/greensleeves/greensleeves.musicxml --player ../players/mozart.json    # or a piece from outside the repository
 bin/mozart play thema                             # one of this repository's pieces (K. 265), with its published settings
 bin/mozart play var5 --tempo 0.9                  # a tenth slower
 bin/mozart play var11 --lh -5 --hall concert      # left hand softer, a smaller room
@@ -61,7 +61,7 @@ you are in. Nothing is replaced unless you add `--overwrite`.
 | File | What it holds | Who writes it |
 |---|---|---|
 | `piece.musicxml` | The notes as written | A notation program, or the Python scripts here |
-| A player file (`--player`) | The general way of playing, for any piece: tempo habits, phrase shaping, balance of the hands, touch, the room | You, or an AI model asked to; `players/mozart.json` is one |
+| A player file (`--player`) | The general way of playing, for any piece: tempo habits, phrase shaping, balance of the hands, touch, the room | You, or an AI model asked to; `../players/mozart.json` is one |
 | `piece.json` (`--settings`) | The choices made for this one piece: its tempo, sections or particular bars louder or softer, staccato or legato passages, pedal, which trills | The same |
 
 The layers, last word last: the built-in defaults, the player file, the piece's settings, the
@@ -75,7 +75,7 @@ complete settings file of exactly what was played.
 
 ### A player file
 
-A player file is a list of rules, all optional. `players/mozart.json` has every one, with a note
+A player file is a list of rules, all optional. `players/mozart.json` (at the top of the repository) has every one, with a note
 beside each; copy it to make another player. The same rules can be written in the `"style"` part
 of a piece's settings file, where they override the player for that piece.
 
@@ -88,8 +88,8 @@ of a piece's settings file, where they override the player for that piece.
 | `timing_jitter`, `vel_jitter`, `melody_lead` | The small human unevenness |
 | `trills`, `ornaments`, `score_staccato`, `reverb`, `seed` | Trills, mordents and turns, staccato dots, the room, the random variations |
 
-`scripts/k265/ligoratti_lessons.json`, the rules the published performances started from, is a
-player file too. It names bars of K. 265 by number (`slow_bars`, `bar_vel`); `mozart.json` says
+`players/ligoratti.json`, the rules the published performances started from, is a player file
+too. It names bars of K. 265 by number (`slow_bars`, `bar_vel`); `mozart.json` says
 the same by place in the phrase, so it fits other pieces.
 
 ### A piece's settings file
@@ -108,8 +108,8 @@ written for use with a player would leave those two out and hold only the piece'
 ### Shapes: sections and passes
 
 A piece's settings file can shape it by sections and passes instead of bar by bar. This is the
-format of `lessons_render.py --shape`; the Thema's and Variation I's published settings keep the
-shape they were made with under `"shape"`.
+format the Python scripts use too; the Thema's and Variation I's published settings keep the shape
+they were made with under `"shape"`, and `music/k265/shapes/` holds those two shapes on their own.
 
 ```json
 {
@@ -175,7 +175,7 @@ shape they were made with under `"shape"`.
 - **The player's rules.** Planned again from the rules stored in their settings files, the
   Thema and Variations I and II get exactly their published beat times and bar loudness (the other
   ten were retimed by hand or from a recording afterwards). `go test` checks this.
-- **Shapes.** From the MusicXML alone, with `scripts/k265/ligoratti_lessons.json` as the player and
+- **Shapes.** From the MusicXML alone, with `players/ligoratti.json` as the player and
   a settings file holding only their shape, the Thema and Variation I come out byte for byte as
   published.
 - **Not here:** building scores and MusicXML. Use the Python scripts for those.
@@ -190,7 +190,7 @@ shape they were made with under `"shape"`.
 | `cmd/mozart/perform.go` | The performer: timing, loudness, note lengths, trills, pedal |
 | `cmd/mozart/player.go` | The player's rules turned into beat times and bar loudness for a piece |
 | `cmd/mozart/shape.go` | Shapes: sections and passes turned into bar-by-bar settings |
-| `players/mozart.json` | A player file |
+| `../players/` | The player files, shared with the Python scripts: `mozart.json`, `ligoratti.json` |
 | `examples/greensleeves/` | An example: a MuseScore file played with the Mozart player, and everything it produced |
 | `cmd/mozart/midi.go` | Writing the MIDI file |
 | `cmd/mozart/audio.go` | FluidSynth, tone, the hall reverb, level, ffmpeg |

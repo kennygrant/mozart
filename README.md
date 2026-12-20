@@ -24,6 +24,7 @@ To that end I've put up all the code produced by as well as the artefacts, so th
 | `music/k265/scores/` | A score for each piece and the full score (PDF) |
 | `music/k265/midi/` | The performed MIDI of each recording: every note with its exact time, length and loudness |
 | `music/k265/midi/settings/` | The settings each performance was made from (JSON) |
+| `music/k265/shapes/` | The hand-written shapes the published Thema and Variation I were made from |
 | `music/k265/xml/` | The transcription, as MusicXML |
 | `music/k265/examples/` | Earlier versions of Variation I used on the home page, named after the version they come from |
 | `music/k265/recordings/` | Two pianists' recordings of the set, Stefano Ligoratti and Simone Renzi (CC BY 3.0, from IMSLP), and Variation XI cut from each |
@@ -31,6 +32,8 @@ To that end I've put up all the code produced by as well as the artefacts, so th
 | `site/` | The pages' styles, scripts, fonts and pictures |
 | `scripts/` | Scripts for the site: waveforms, the score excerpt, the opening clip, and fetching the piano |
 | `scripts/k265/` | The scripts that play the music |
+| `players/` | Player files: the general way of playing, shared by the Python scripts and the Go program |
+| `go/` | `mozart`, a Go program that plays any MusicXML file with a player and settings files |
 | `notes/images/` | Pictures used in this README |
 
 ## How to play it
@@ -52,15 +55,31 @@ sh scripts/get_soundfont.sh        # fetches the piano (32 MB) into soundfonts/
 
 In a new terminal window, run `source .venv/bin/activate` again before using the scripts. Without it you will see `ModuleNotFoundError: No module named 'numpy'`. Git ignores `.venv/`.
 
-Run the commands below from the top of the repository. The paths you give them are relative to `music/k265`. New files go under `music/k265/out/`, which git ignores. Nothing is ever overwritten in the repo a command stops if the file it would write already exists, so pick a new name or delete the old file. You may want to adjust this if doing your own experiments.
+Run the commands below from the top of the repository. `play.py` takes paths as seen from where you run it; `k265_build.py` and `rerender.py` take them relative to `music/k265`. New files go under `music/k265/out/`, which git ignores. Nothing is ever overwritten in the repo a command stops if the file it would write already exists, so pick a new name or delete the old file. You may want to adjust this if doing your own experiments.
 
 **Play a piece again exactly as published**, from its settings:
 
 ```bash
-python3 scripts/k265/replay.py midi/settings/k265_thema.json --out out/k265_thema.mp3
+python3 scripts/k265/play.py thema --settings music/k265/midi/settings/k265_thema.json
 ```
 
-This writes `out/k265_thema.mp3` and the MIDI beside it. For the Thema the MIDI comes out identical, byte for byte, to `midi/k265_thema.mid`. (Only the Thema was checked this way after the scripts were moved into this repository.)
+This writes `music/k265/out/k265_thema.mp3`, the MIDI beside it, and `k265_thema.played.json` (a full settings file of what was played). Add `--out` for another name, `--midi` to skip the audio. All thirteen published MIDI files come out identical, byte for byte, this way.
+
+**Play a piece with a player:**
+
+```bash
+python3 scripts/k265/play.py var5 --player players/mozart.json
+```
+
+A **player file** (`players/`) is the general way of playing, for any piece: tempo habits, phrase shaping, the balance of the hands, touch, the room. `players/mozart.json` has every rule, with a note beside each; copy it to make another player. `players/ligoratti.json` holds the rules the published performances started from.
+
+**Shape a piece** with a player and a settings file of its own:
+
+```bash
+python3 scripts/k265/play.py var1 --player players/ligoratti.json --settings music/k265/shapes/k265_var1.json
+```
+
+This is how the published Variation I was made, and it comes out byte for byte the same. The settings file holds only a **shape**: for each section and each time through it, how loud each hand is and how long the notes are held (see below).
 
 **Build a piece from the notes:** the score PDF, the MusicXML, and a plain performance (MP3 and MIDI) with none of the shaping:
 
@@ -78,13 +97,7 @@ python3 scripts/k265/rerender.py midi/k265_thema.mid --out out/k265_thema_hall.m
 
 The reverbs are `hall`, `concert`, `concert_big` (used for most pieces) and `concert_wet`.
 
-**Make a new performance** by shaping a piece with a shape file:
-
-```bash
-python3 scripts/k265/lessons_render.py var1 --music out/try --shape var1_shape.json
-```
-
-This plays Variation I with the general rules in `scripts/k265/ligoratti_lessons.json` plus the shaping in `scripts/k265/var1_shape.json`, and writes the MP3, the MIDI and a settings file under `out/try/`.
+The Go program in `go/` plays the same way, with the same player and settings files, and can also play any MusicXML file; see `go/README.md`.
 
 ### How the notes, the settings and the MIDI fit together
 
@@ -96,11 +109,15 @@ So the MIDI is the final reference for the playing, and an MP3 can be made from 
 
 The settings files exist because a MIDI is hard to edit by hand, while "bar 15 louder, slow into the cadence" is a one-line change in the recipe.
 
-### Settings files and shape files
+### Players, settings and shapes
 
-A **shape file** is the instructions for one piece, written by hand. `var1_shape.json` says, for each section and each time through it: how loud each hand is (as a change from the normal level, which can ramp from one value to another), and how long the notes are held (`art`: 0.5 is a clear staccato, about 1 is legato). For example, its first entry makes the first section a little staccato the first time; the second makes the repeat softer and more legato; another makes the left hand swell through the second section.
+The layers, last word last: the player file, then the piece's settings file. Both are optional; with neither, a piece is played plainly.
 
-A **settings file** is the full recipe a performance was made from: the tempo, the time of every beat, the loudness change for every bar, and the shape. A settings file plus the notes in `scripts/k265/k265_data.py` gives the MIDI again. To change a performance, copy its settings file or shape file, edit the copy, and render it under `out/`.
+- **A player file** holds rules that work for any piece: the tempo (as a factor of the piece's own), time taken at phrase ends, which bars of a phrase lean or fall away, the left hand's balance, how long keys are held, whether trills are played on repeats, the room.
+- **A settings file** holds the choices for one piece. What it gives outright wins: the published ones list the time of every beat and the loudness of every bar, so a player changes only their touch. A settings file can instead hold a **shape**, which is easier to write by hand.
+- **A shape** says, for each section and each time through it, how loud each hand is (a change from the normal level, which can ramp from one value to another), how long the notes are held (`art`: 0.5 is a clear staccato, about 1 is legato), staccato, and whether trills are played. In `music/k265/shapes/k265_var1.json`, for example, the first rule makes the first section a little staccato the first time, the second makes the repeat softer and more legato, and another makes the left hand swell through the second section.
+
+`play.py` also writes `<name>.played.json` beside the MP3: the complete recipe of what was played. To change a performance, copy a settings file or a shape, edit the copy, and play it under `out/`.
 
 ## How the transcription was made, and what went wrong
 
