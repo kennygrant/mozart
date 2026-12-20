@@ -1,7 +1,9 @@
 /* Playing Mozart with Claude: the home page's two small animations.
 
-   1. The title appears letter by letter in the rhythm of the opening notes:
-      its 26 characters are spread over the 32 moments at which notes sound.
+   1. The title fades in when the page opens. When the play button is pressed it
+      appears again letter by letter in the rhythm of the opening notes:
+      its letters appear one at a time with no fade, three to a beat: the first on
+      the beat, the next two quickly after, then a short pause before the next beat.
    2. The stave of the score excerpt starts empty. Beside its label is a round play
       button. Pressing the button plays a short clip of those bars, and each note appears
       at the moment it sounds (the times come from site/opening.js), and the
@@ -16,6 +18,8 @@
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var NOTE_STEP = 95;                             // milliseconds between notes, when there are no times to follow
+  var BEATS = 8;                                  // the excerpt is four bars of two beats
+  var TIGHT = 0.6;                                // letters in a group are this close, as a share of the time between notes
   var VOLUME = 0.6;                               // the clip plays softly
   var opening = window.OPENING;                   // { src, times } from site/opening.js, if present
 
@@ -74,12 +78,23 @@
   if (!times.length) times = letters.map(function (_, n) { return n * NOTE_STEP / 1000; });   // no excerpt on the page
   var stepLength = times.length > 1 ? 1000 * (times[times.length - 1] - times[0]) / (times.length - 1) : NOTE_STEP;
 
-  // Which letters of the title appear at each of those moments: the letters are
-  // spread evenly over them, in order.
-  var letterSteps = times.map(function () { return []; });
-  letters.forEach(function (span, n) {
-    letterSteps[Math.min(times.length - 1, Math.floor(n * times.length / letters.length))].push(span);
+  // When each letter of the title appears. The letters come in small groups, one group
+  // per beat: the first letter exactly on the beat and the others quickly after it, a
+  // little closer together than the notes, so the pause before the next beat is longer.
+  // A space appears with the letter before it.
+  var perBeat = Math.max(1, times.length / BEATS);            // notes in one beat (4)
+  var inked = letters.filter(function (span) { return span.textContent.trim(); });
+  var inGroup = Math.ceil(inked.length / BEATS);              // letters in one group (3)
+  var letterTimes = [], seen = -1;
+  letters.forEach(function (span) {
+    if (span.textContent.trim()) {
+      seen++;
+      var beat = Math.floor(seen / inGroup), first = Math.round(beat * perBeat);
+      var next = Math.min(times.length - 1, first + 1);
+      letterTimes.push({ t: times[first] + (seen % inGroup) * TIGHT * (times[next] - times[first]), spans: [span] });
+    } else if (letterTimes.length) letterTimes[letterTimes.length - 1].spans.push(span);
   });
+
   function hideLetters() {
     letters.forEach(function (span) { span.style.transition = "none"; span.classList.remove("on"); });
     if (title) title.getBoundingClientRect();
@@ -110,16 +125,19 @@
   // Show the title's letters, and the notes too if asked, each at its moment.
   // `seconds` tells the time: the clip's clock while it plays, else the page's.
   function appear(withNotes, seconds) {
-    var mine = ++run, i = 0;
+    var mine = ++run, i = 0, l = 0;
     (function frame() {
       if (mine !== run) return;                   // started again meanwhile
       var t = seconds();
+      while (l < letterTimes.length && letterTimes[l].t <= t) {
+        letterTimes[l].spans.forEach(function (span) { span.classList.add("on"); });
+        l++;
+      }
       while (i < times.length && times[i] <= t) {
-        letterSteps[i].forEach(function (span) { span.classList.add("on"); });
         if (withNotes && steps[i]) steps[i].forEach(function (el) { el.classList.remove("waiting"); });
         i++;
       }
-      if (i < times.length) requestAnimationFrame(frame);
+      if (i < times.length || l < letterTimes.length) requestAnimationFrame(frame);
     })();
   }
   function pageClock() {
@@ -130,6 +148,7 @@
   function start() {                              // the play button: title and notes together, with the clip
     if (still) { if (clip) { clip.currentTime = 0; clip.play().catch(function () {}); } return; }
     run++;                                        // stop whatever was appearing
+    if (title) title.classList.remove("fade-in");
     hideNotes(); hideLetters();
     if (!clip) { appear(true, pageClock()); return; }
     clip.pause();
@@ -149,6 +168,10 @@
     });
   }
 
-  // When the page opens the title appears on its own, silently, in that rhythm.
-  if (letters.length) appear(false, pageClock());
+  // When the page opens the whole title simply fades in (site.css). The letter-by-letter
+  // delivery is kept for the play button, where it goes with the music.
+  if (letters.length) {
+    letters.forEach(function (span) { span.classList.add("on"); });
+    title.classList.add("fade-in");
+  }
 })();

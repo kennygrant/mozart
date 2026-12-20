@@ -121,8 +121,10 @@ a:hover { color: var(--played); }
 .head .intro { margin: 1.5rem 0 0; font-size: 1.375rem; line-height: 1.45; text-wrap: pretty; }   /* as wide as the title; no lone last word */
 
 /* The title appears a few letters at a time (site/home.js adds the spans). */
-.type-in .letter { opacity: 0; transition: opacity 0.35s; }
+.type-in .letter { opacity: 0; }                 /* no fade: each letter is simply there on its note */
 .type-in .letter.on { opacity: 1; }
+.type-in.fade-in { animation: title-in 1.4s ease-out both; }   /* when the page opens: the whole title at once */
+@keyframes title-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* The score excerpt: faint staves, notes in full ink. */
 .excerpt { margin: 0 0 1.75rem; }
