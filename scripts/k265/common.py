@@ -78,8 +78,8 @@ def beats_per_bar(piece):
     return {'2/4': 2, '3/4': 3}[piece.get('ts', '2/4')]
 
 def score_stream(piece, order):
-    return K.build(piece['title'], piece['bars'], piece.get('ts', '2/4'), piece.get('ks', 0),
-                   engrave=False, order=order).stripTies()
+    return K.join_ties(K.build(piece['title'], piece['bars'], piece.get('ts', '2/4'), piece.get('ks', 0),
+                               engrave=False, order=order))
 
 def score_notes(piece, order):
     """Score notes for a playback order as rows (offset_q, dur_q, pitch, 64), plus bar start offsets."""

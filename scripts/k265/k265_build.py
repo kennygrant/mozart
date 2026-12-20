@@ -141,6 +141,37 @@ def build(title, bars, ts='2/4', ks=0, engrave=True, order=None):
     s.metadata = metadata.Metadata(title=title, composer='W. A. Mozart, K. 265')
     return s
 
+def join_ties(score):
+    """Join every tied note to the note it is tied to, for playing: one long note in place of the two
+    (or more). The tied-to note is the next note of the same pitches that starts exactly where the tied
+    note ends, in the same voice if there is one, else in another voice of that hand.
+
+    This replaces music21's stripTies, which looks at all the voices of a hand as a single line: where
+    two voices are tied at once it joined notes to the wrong partner, so some notes were held too long
+    and others were not played (Variations II, IV, VIII and IX; found 20 Dec 2026)."""
+    from music21.common.numberTools import opFrac
+    for p in score.parts:
+        notes = [n for n in p.recurse().notes if not n.duration.isGrace]
+        start = [opFrac(n.getOffsetInHierarchy(p)) for n in notes]
+        names = [[x.nameWithOctave for x in n.pitches] for n in notes]
+        voice = [id(n.activeSite) for n in notes]
+        tied = [n.tie is not None and n.tie.type in ('start', 'continue') for n in notes]   # tied to a later note
+        gone = set()
+        for i in sorted(range(len(notes)), key=lambda k: start[k]):
+            if i in gone or not tied[i]: continue
+            last = i
+            while tied[last]:
+                end = opFrac(start[i] + notes[i].quarterLength)
+                found = [k for k in range(len(notes)) if k != i and k not in gone and names[k] == names[i]
+                         and abs(start[k] - end) < 1e-6]
+                if not found: break
+                found.sort(key=lambda k: voice[k] != voice[last])          # the same voice first
+                last = found[0]; gone.add(last)
+                notes[i].quarterLength = opFrac(notes[i].quarterLength + notes[last].quarterLength)
+            notes[i].tie = None
+        for k in gone: p.remove(notes[k], recurse=True)
+    return score
+
 def playback_order(bars):
     """Expand repeats and 1st/2nd endings. Returns (order, echo) where echo lists 1-based
     playback-bar ranges of every second pass (played as softer echoes)."""
@@ -262,7 +293,7 @@ def render_only(name, title, bars, ts='2/4', ks=0, bpm=96, gentle_start=False, t
     audio_dir = os.path.join(ROOT, music_dir) if music_dir else OUT['mp3']
     mp3 = os.path.join(audio_dir, f'{name}.mp3'); humanize.check_new(mp3)
     order, echo = playback_order(bars)
-    ps = build(title, bars, ts, ks, engrave=False, order=order).stripTies()
+    ps = join_ties(build(title, bars, ts, ks, engrave=False, order=order))
     with tempfile.TemporaryDirectory() as tmp:
         mid = os.path.join(tmp, f'{name}.mid')
         humanize.perform(ps, mid, bpm=bpm, echo_repeats=echo, gentle_start=gentle_start, tonic=tonic, beats_per_bar=beats_per_bar)
