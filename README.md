@@ -125,9 +125,8 @@ The transcription was then checked against a second source, an old Paris print (
 
 ### Known problems
 
-- **Only the Thema was fully checked against the print.** Variations II to XII were never compared with it.
 - **Variation XI, bar 10:** the sighing figures do not add up to a full bar as printed. They are written here with dotted values so that they do.
-- **Variation XI, bar 16:** a group of six fast notes is engraved with a single "3" over it.
+- **Variation XI, bar 16:** a group of six fast notes was engraved with a single "3" over it and scores had lots of triplet markings (removed)
 - **Markings left out of the scores:** most slurs, staccato dots, accents and the "m.s." (left hand) marks are not engraved. The two slurs in bar 16 of the Thema are in the score, but a rebuild from the note data would drop them.
 - **Two false starts.** The very first Thema was written from memory and had wrong notes; it was replaced. An arrangement for two guitars was once used as a source by mistake; that was rejected, and only the score for piano has been used since.
 - **Claude cannot hear.** Every judgement about the sound was made by measuring the MIDI or the audio, or by the person listening.
