@@ -140,7 +140,7 @@ The transcription was then checked against a second source, an old Paris print (
 ## Sources, credits and licences
 
 - **Code:** MIT (see `LICENSE`).
-- **Music, scores and text:** CC BY 4.0. Its full text follows the MIT licence in `LICENSE`.
+- **Music, scores and text:** [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Its full text follows the MIT licence in `LICENSE`.
 - **The pianists' recordings** in `music/k265/recordings/`: Stefano Ligoratti (IMSLP #72959) and Simone Renzi (IMSLP #300157), both tagged [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) there. They are not covered by this repository's licences. The two whole recordings are unchanged; the two `_var11` files were cut from them.
 - **The Paris print** (Porro, Paris, no date, plate 79; dated between 1786 and 1796 in the Library of Congress’s catalogue): from IMSLP (#104399), where it is tagged public domain. The copy scanned appears to be Harvard Library's; it is listed in the [Music Treasures Consortium](https://www.loc.gov/item/consortium.hvd_011433003/) hosted by the Library of Congress, which makes items freely available for scholarly use and says other uses may need permission from, or credit to, the holding library. [Harvard Library](https://library.harvard.edu/policy-access-digital-reproductions-works-public-domain) claims no copyright in its openly available scans of public-domain works.
 - **Mozart's manuscript:** from IMSLP (#472376), where it is tagged public domain. The copy here is that scan with the paper cleaned and lightened; nothing else was changed.
